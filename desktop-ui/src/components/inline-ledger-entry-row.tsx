@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   customerAddMoney,
   customerTakeMoney,
-  listCurrenciesPage,
-  type CurrencyListItem,
   type CustomerBalanceRow,
 } from "@desktop/api";
 import { useAuth } from "@desktop/auth";
@@ -12,16 +10,14 @@ import { notifyMovementSaved } from "@desktop/lib/desk-events";
 import { useLocale, useT } from "@desktop/i18n";
 import { localizedCurrencyName } from "@desktop/lib/currency-labels";
 import { errorMessage, nowTime, todayIso } from "@desktop/lib/datetime";
-import { pickDefaultCurrency } from "@desktop/lib/default-currency";
 import {
   buildDepositDescription,
   buildWithdrawDescription,
 } from "@desktop/lib/movement-description";
-import { currenciesDiffer, formatFxAmount } from "@desktop/lib/movement-fx";
 import { newInternalRef } from "@desktop/lib/tx-ref";
 import { normalizeAmountInput } from "@desktop/lib/western-digits";
 import { AmountInput } from "@desktop/ui/amount-input";
-import { CurrencyPicker } from "@desktop/ui/currency-picker";
+import { CurrencyFlag } from "@desktop/ui/currency-flag";
 
 type Side = "debit" | "credit";
 
@@ -29,6 +25,7 @@ type Props = {
   customerId: string;
   customerName: string;
   balances: CustomerBalanceRow[];
+  currencyCode: string;
   onSaved: () => void;
   onCancel: () => void;
 };
@@ -41,6 +38,7 @@ export function InlineLedgerEntryRow({
   customerId,
   customerName,
   balances,
+  currencyCode,
   onSaved,
   onCancel,
 }: Props) {
@@ -51,65 +49,30 @@ export function InlineLedgerEntryRow({
   const creditRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
 
-  const [currencies, setCurrencies] = useState<CurrencyListItem[]>([]);
-  const [shopDefaultCode, setShopDefaultCode] = useState("AFN");
   const [note, setNote] = useState("");
   const [side, setSide] = useState<Side>("credit");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("");
-  const [rate, setRate] = useState("");
+  const [currency, setCurrency] = useState(currencyCode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    rowRef.current?.scrollIntoView({ block: "nearest" });
-    creditRef.current?.focus();
-    listCurrenciesPage({ activeOnly: true, pageSize: 100 })
-      .then((page) => {
-        const active = page.items.filter((c) => c.isActive !== false);
-        const code = pickDefaultCurrency(active);
-        setCurrencies(active);
-        setShopDefaultCode(code);
-        setCurrency(code);
-      })
-      .catch((err: unknown) => setError(errorMessage(err)));
-  }, []);
-
-  const foreign =
-    currency !== "" && currenciesDiffer(currency, shopDefaultCode);
-  const rateNum = toNumber(rate);
-  const converting = foreign && rate.trim() !== "" && rateNum > 0;
-  const accountAmount = converting
-    ? formatFxAmount(toNumber(amount) * rateNum)
-    : "";
 
   function autoNote(
     nextSide: Side,
     nextAmount: string,
     nextCurrency: string,
-    nextRate: string,
   ) {
     if (!(toNumber(nextAmount) > 0)) return "";
-    const fxRate =
-      currenciesDiffer(nextCurrency, shopDefaultCode) && nextRate.trim() !== ""
-        ? toNumber(nextRate)
-        : 0;
-    const useFx = fxRate > 0;
-    // Same as deposit/withdraw: account currency is selected currency unless FX rate converts to shop default.
-    const ledgerCurrency = useFx ? shopDefaultCode : nextCurrency;
     const opts = {
       customerName,
-      amount: useFx
-        ? formatFxAmount(toNumber(nextAmount) * fxRate)
-        : normalizeAmountInput(nextAmount),
-      currency: ledgerCurrency,
-      cashAmount: useFx ? normalizeAmountInput(nextAmount) : null,
-      cashCurrency: useFx ? nextCurrency : null,
+      amount: normalizeAmountInput(nextAmount),
+      currency: nextCurrency,
+      cashAmount: null as string | null,
+      cashCurrency: null as string | null,
       locale,
     };
     if (nextSide === "debit") return buildWithdrawDescription(t.desk, opts);
     const bal = balances.find(
-      (b) => b.currencyCode.toUpperCase() === ledgerCurrency.toUpperCase(),
+      (b) => b.currencyCode.toUpperCase() === nextCurrency.toUpperCase(),
     );
     return buildDepositDescription(t.desk, {
       ...opts,
@@ -117,11 +80,25 @@ export function InlineLedgerEntryRow({
     });
   }
 
+  useEffect(() => {
+    rowRef.current?.scrollIntoView({ block: "nearest" });
+    creditRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const next = currencyCode.trim().toUpperCase();
+    setCurrency(next);
+    setNote(autoNote(side, amount, next));
+    setError(null);
+    // Intentionally sync from the parent tab only; amount/side stay local.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tab-driven currency sync
+  }, [currencyCode]);
+
   function typeAmount(nextSide: Side, value: string) {
     const cleaned = normalizeAmountInput(value);
     setSide(nextSide);
     setAmount(cleaned);
-    setNote(autoNote(nextSide, cleaned, currency, rate));
+    setNote(autoNote(nextSide, cleaned, currency));
     setError(null);
   }
 
@@ -137,35 +114,13 @@ export function InlineLedgerEntryRow({
       return;
     }
 
-    const foreignNow = currenciesDiffer(currency, shopDefaultCode);
-    const rateClean = normalizeAmountInput(rate);
-    const rateN = Number(rateClean);
-    // Optional FX: only when a positive rate is entered for a non-default currency.
-    // Otherwise post the selected currency to the customer account (same as deposit/withdraw).
-    if (foreignNow && rate.trim() !== "" && !(rateN > 0)) {
-      setError(t.desk.rateRequired);
-      return;
-    }
-    const useFx = foreignNow && rateN > 0;
-    const accountAmt = useFx
-      ? formatFxAmount(Number(amountClean) * rateN)
-      : amountClean;
-    if (!(Number(accountAmt) > 0)) {
-      setError(t.desk.enterAmount);
-      return;
-    }
-
     savingRef.current = true;
     setSaving(true);
     setError(null);
     const input = {
       customerId,
-      currencyCode: useFx ? shopDefaultCode : currency.trim().toUpperCase(),
-      amount: accountAmt,
-      cashCurrencyCode: useFx ? currency.trim().toUpperCase() : undefined,
-      cashAmount: useFx ? amountClean : undefined,
-      highCurrencyCode: useFx ? currency.trim().toUpperCase() : undefined,
-      boardRate: useFx ? rateClean : undefined,
+      currencyCode: currency.trim().toUpperCase(),
+      amount: amountClean,
       valueDate: `${todayIso()} ${nowTime()}:00`,
       reference: newInternalRef(side === "credit" ? "DEP" : "WD"),
       description: note.trim() || undefined,
@@ -228,41 +183,9 @@ export function InlineLedgerEntryRow({
         {amountCell("debit")}
         <td className="col-currency">
           <span className="ledger-currency-cell">
-            <CurrencyPicker
-              className="ledger-draft-currency"
-              label={t.common.currency}
-              hideLabel
-              currencies={currencies}
-              value={currency}
-              onChange={(code) => {
-                setCurrency(code);
-                setRate("");
-                setNote(autoNote(side, amount, code, ""));
-                setError(null);
-              }}
-              emptyLabel={t.common.noData}
-              searchPlaceholder={t.common.search}
-            />
+            <CurrencyFlag code={currency} size="sm" />
+            {localizedCurrencyName(currency, locale, currency)}
           </span>
-          {foreign ? (
-            <AmountInput
-              className="ledger-draft-rate ltr-text"
-              placeholder={t.customers.ledgerRateToAfn}
-              title={t.customers.ledgerRateToAfn}
-              value={rate}
-              onValueChange={(cleaned) => {
-                setRate(cleaned);
-                setNote(autoNote(side, amount, currency, cleaned));
-                setError(null);
-              }}
-            />
-          ) : null}
-          {converting && accountAmount ? (
-            <small className="ledger-draft-preview ltr-text">
-              = {accountAmount}{" "}
-              {localizedCurrencyName(shopDefaultCode, locale, shopDefaultCode)}
-            </small>
-          ) : null}
         </td>
         <td className="col-amount col-balance">
           <span className="ledger-draft-actions">

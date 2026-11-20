@@ -394,7 +394,7 @@ html .app-header-bar .quick-actions-bar-track{
 html .app-header-bar .quick-action-chip{
   --qa-accent:#0f6b4c;--qa-accent-deep:#0a4d38;--qa-glow:rgba(15,107,76,.28);
   box-sizing:border-box;height:34px;min-height:34px;max-height:34px;min-width:0;flex:0 1 auto;
-  border-radius:999px;margin:0;padding:3px 10px 3px 4px;gap:6px;
+  border-radius:10px;margin:0;padding:3px 10px 3px 4px;gap:6px;
   font-size:12px;font-weight:700;letter-spacing:.01em;
   color:color-mix(in srgb,var(--qa-accent-deep) 78%,#12241c);
   background:
@@ -497,17 +497,21 @@ html .app-header-bar .app-header-refresh{
   height:2rem;
   border:1.5px solid color-mix(in srgb,var(--brand) 42%,var(--border));
   border-radius:8px;
-  background:var(--surface);
+  background:transparent;
   color:var(--muted);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 55%,transparent);
+  box-shadow:none;
 }
 html .app-header-bar .app-header-refresh:hover{
-  color:var(--ink);
-  border-color:color-mix(in srgb,var(--brand) 62%,var(--border));
-  background:color-mix(in srgb,var(--brand) 8%,var(--surface));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb,#fff 55%,transparent),
-    0 0 0 2px color-mix(in srgb,var(--brand) 18%,transparent);
+  color:var(--brand-deep,var(--ink));
+  border-color:color-mix(in srgb,var(--brand) 55%,var(--border));
+  background:color-mix(in srgb,var(--brand) 10%,transparent);
+  box-shadow:none;
+  filter:none;
+  transform:none;
+}
+html .app-header-bar .app-header-refresh:active{
+  background:color-mix(in srgb,var(--brand) 16%,transparent);
+  transform:none;
 }
 html .app-main.stack.main-content{min-width:0;flex:1 1 auto;overflow:auto;padding:10px 16px 18px;gap:10px;max-width:1600px;width:100%;margin:0 auto;box-sizing:border-box;-webkit-overflow-scrolling:touch}
 html .app-shell[data-screen="customers"] .app-main.stack.main-content{
@@ -596,7 +600,7 @@ html table tbody tr:hover{background:var(--surface-hover)}
   html .app-header-bar .quick-action-chip,
   html .app-header-bar .quick-action-chip--icon{
     width:36px;height:36px;min-width:36px;min-height:36px;max-height:36px;
-    padding:0;justify-content:center;gap:0;border-radius:999px;
+    padding:0;justify-content:center;gap:0;border-radius:10px;
   }
   html .app-header-bar .quick-action-chip-icon{
     width:26px;height:26px;

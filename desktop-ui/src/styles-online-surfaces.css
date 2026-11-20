@@ -397,13 +397,22 @@ html[data-ui="web"] .customer-detail-page .customer-detail-panel {
 
 html[data-ui="web"] .customer-detail-actions .btn,
 html[data-ui="web"] .customer-history-toolbar .btn,
-html[data-ui="web"] .customer-history-toolbar button.secondary,
-html[data-ui="web"] .customer-money-add {
+html[data-ui="web"] .customer-history-toolbar button.secondary {
   height: 26px !important;
   min-height: 26px !important;
   padding: 0 8px !important;
   font-size: 12px !important;
   line-height: 1.2 !important;
+  box-shadow: none !important;
+}
+
+html[data-ui="web"] .customer-money-add {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 6px !important;
   box-shadow: none !important;
 }
 

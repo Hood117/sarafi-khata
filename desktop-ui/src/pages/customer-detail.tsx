@@ -56,6 +56,7 @@ import {
   localizedCurrencyName,
   moneyToneClass,
 } from "@desktop/lib/currency-labels";
+import { DEFAULT_CURRENCY_CODE } from "@desktop/lib/default-currency";
 import {
   customerStatementAmountTones,
   toCustomerStatementAmounts,
@@ -322,7 +323,7 @@ export function CustomerDetailPage() {
   const [ledgerDateFrom, setLedgerDateFrom] = useState("");
   const [ledgerDateTo, setLedgerDateTo] = useState("");
   const [ledgerType, setLedgerType] = useState<LedgerTypeFilter>("ALL");
-  const [ledgerCurrency, setLedgerCurrency] = useState("ALL");
+  const [ledgerCurrency, setLedgerCurrency] = useState(DEFAULT_CURRENCY_CODE);
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [printBusy, setPrintBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -573,7 +574,7 @@ export function CustomerDetailPage() {
     setLedgerDateFrom("");
     setLedgerDateTo("");
     setLedgerType("ALL");
-    setLedgerCurrency("ALL");
+    setLedgerCurrency(DEFAULT_CURRENCY_CODE);
     setDraftOpen(false);
     setDepositOpen(false);
   }, [id]);
@@ -672,6 +673,9 @@ export function CustomerDetailPage() {
         // use Sarafi Credit/جمع (money in) and Debit (money out).
         const amounts = toCustomerStatementAmounts(row);
         const tones = customerStatementAmountTones(amounts);
+        // Balance cell appends the currency code, so parseSignedAmountNumber
+        // cannot infer tone — set it explicitly (same as daybook export).
+        const balTone = moneyToneClass(row.balanceAfter);
         return {
           date: String(row.valueDate).slice(0, 10),
           description,
@@ -681,6 +685,11 @@ export function CustomerDetailPage() {
           _creditTone: tones.creditTone ?? "in",
           currency: row.currencyCode,
           balance: `${row.balanceAfter} ${row.currencyCode}`,
+          _balanceTone: balTone.includes("money-in")
+            ? "in"
+            : balTone.includes("money-out")
+              ? "out"
+              : "",
         };
       });
       const codeBit = customer.code ? ` · #${customer.code}` : "";
@@ -929,7 +938,7 @@ export function CustomerDetailPage() {
                 {ledgerDateFrom ||
                 ledgerDateTo ||
                 ledgerType !== "ALL" ||
-                ledgerCurrency !== "ALL" ? (
+                ledgerCurrency !== DEFAULT_CURRENCY_CODE ? (
                   <button
                     type="button"
                     className="secondary"
@@ -937,7 +946,7 @@ export function CustomerDetailPage() {
                       setLedgerDateFrom("");
                       setLedgerDateTo("");
                       setLedgerType("ALL");
-                      setLedgerCurrency("ALL");
+                      setLedgerCurrency(DEFAULT_CURRENCY_CODE);
                     }}
                   >
                     {t.common.clear}
@@ -965,7 +974,11 @@ export function CustomerDetailPage() {
 
             <section className="stack customer-detail-panel customer-detail-history" aria-label={t.common.ledgerEntries}>
               <div className="customer-money-row" aria-label={t.customers.currentBalances}>
-                <div className="customer-money-currencies">
+                <div
+                  className="customer-money-currencies"
+                  role="tablist"
+                  aria-label={t.customers.currentBalances}
+                >
                   {balances.length === 0 ? (
                     <p className="muted" style={{ margin: 0 }}>{t.common.noData}</p>
                   ) : (
@@ -973,6 +986,7 @@ export function CustomerDetailPage() {
                         <button
                           type="button"
                           key={b.currencyCode}
+                          role="tab"
                           className={[
                             "customer-money-cell",
                             moneyToneClass(b.balanceDisplay),
@@ -980,7 +994,7 @@ export function CustomerDetailPage() {
                           ]
                             .filter(Boolean)
                             .join(" ")}
-                          aria-pressed={ledgerCurrency === b.currencyCode}
+                          aria-selected={ledgerCurrency === b.currencyCode}
                           title={`${b.balanceDisplay} ${b.currencyCode}`}
                           onClick={() =>
                             setLedgerCurrency((current) =>
@@ -1088,6 +1102,11 @@ export function CustomerDetailPage() {
                           customerId={customer.id}
                           customerName={customer.fullName}
                           balances={balances}
+                          currencyCode={
+                            ledgerCurrency === "ALL"
+                              ? DEFAULT_CURRENCY_CODE
+                              : ledgerCurrency
+                          }
                           onCancel={() => setDraftOpen(false)}
                           onSaved={() => {
                             setDraftOpen(false);

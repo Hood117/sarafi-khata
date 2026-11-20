@@ -1633,6 +1633,8 @@ Your current data was not changed.`,
     shortcutNavigateResults: "Navigate results",
     shortcutNavigateTabs: "Navigate tabs",
     database: "Database",
+    databaseUnlockHint:
+      "Enter the System Administrator login password to open Database settings.",
     resetBusinessData: "Reset Business Data",
     resetBusinessDataHint:
       "Permanently remove customers, balances, transactions, hawala, expenses, partners, exchange and trading history, and other business records. License activation, the application install, and the database schema are kept.",

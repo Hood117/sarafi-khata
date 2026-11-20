@@ -483,6 +483,10 @@ type AdminPasswordConfirmProps = {
   open: boolean;
   busy?: boolean;
   error?: string | null;
+  title?: string;
+  summary?: string;
+  confirmLabel?: string;
+  busyLabel?: string;
   onCancel: () => void;
   onConfirm: (password: string) => void;
 };
@@ -492,6 +496,10 @@ export function AdminPasswordConfirmModal({
   open,
   busy = false,
   error = null,
+  title,
+  summary,
+  confirmLabel,
+  busyLabel,
   onCancel,
   onConfirm,
 }: AdminPasswordConfirmProps) {
@@ -525,10 +533,14 @@ export function AdminPasswordConfirmModal({
   }
 
   return (
-    <Modal title={t.users.confirmAdminPasswordHint} size="md" onClose={busy ? () => undefined : onCancel}>
+    <Modal
+      title={title ?? t.users.confirmAdminPasswordHint}
+      size="md"
+      onClose={busy ? () => undefined : onCancel}
+    >
       <form className="stack" onSubmit={submit}>
         <p className="muted" style={{ margin: 0 }}>
-          {t.users.confirmAdminPasswordToSave}
+          {summary ?? t.users.confirmAdminPasswordToSave}
         </p>
         <label>
           {t.users.password}
@@ -548,7 +560,7 @@ export function AdminPasswordConfirmModal({
             {t.common.cancel}
           </button>
           <button type="submit" className="btn primary" disabled={busy || !password.trim()}>
-            {busy ? t.common.saving : t.common.save}
+            {busy ? (busyLabel ?? t.common.saving) : (confirmLabel ?? t.common.save)}
           </button>
         </div>
       </form>

@@ -513,33 +513,68 @@ html[data-ui="web"] .customer-info-table td.customer-detail-code {
   background: color-mix(in srgb, var(--customer-name) 9%, var(--surface));
 }
 
-html[data-ui="web"] .customer-detail-page .customer-money-cell {
-  height: 26px;
-  padding: 0 8px;
+html[data-ui="web"] .customer-detail-page .customer-money-row {
+  height: 30px;
+  gap: 8px;
+}
+
+html[data-ui="web"] .customer-detail-page .customer-money-currencies {
+  height: 30px;
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--surface-muted);
+  overflow: hidden;
 }
 
-html[data-ui="web"] .customer-detail-page .customer-money-cell.money-in {
-  color: var(--money-in);
-  background: var(--money-in-bg);
-  border-color: var(--money-in-line);
+html[data-ui="web"] .customer-detail-page .customer-money-cell {
+  height: auto;
+  min-height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-inline-end: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  box-shadow: none;
 }
 
+html[data-ui="web"] .customer-detail-page .customer-money-cell:last-child {
+  border-inline-end: 0;
+}
+
+html[data-ui="web"] .customer-detail-page .customer-money-cell.money-in,
 html[data-ui="web"] .customer-detail-page .customer-money-cell.money-out {
-  color: var(--money-out);
-  background: var(--money-out-bg);
-  border-color: var(--money-out-line);
+  background: transparent;
+  border-color: var(--border);
 }
 
 html[data-ui="web"] .customer-detail-page .customer-money-cell:hover {
-  filter: brightness(0.98);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  color: var(--fg);
+  filter: none;
 }
 
 html[data-ui="web"] .customer-detail-page .customer-money-cell.is-selected {
-  box-shadow: 0 0 0 1.5px var(--accent-blue);
-  padding: 0 8px;
+  background: color-mix(in srgb, var(--primary, var(--brand, #0f6b4c)) 20%, var(--surface));
+  color: var(--primary-hover, var(--brand-deep, #0a4d38));
+  border-color: var(--border);
+  box-shadow: inset 0 -2px 0 var(--primary, var(--brand, #0f6b4c));
+  font-weight: 750;
+  padding: 0 10px;
+}
+
+html[data-ui="web"] .customer-detail-page .customer-money-cell.money-in.is-selected {
+  background: color-mix(in srgb, var(--money-in) 22%, var(--surface));
+  color: var(--money-in);
+  box-shadow: inset 0 -2px 0 var(--money-in);
+}
+
+html[data-ui="web"] .customer-detail-page .customer-money-cell.money-out.is-selected {
+  background: color-mix(in srgb, var(--money-out) 18%, var(--surface));
+  color: var(--money-out);
+  box-shadow: inset 0 -2px 0 var(--money-out);
 }
 
 html[data-ui="web"] .customer-detail-page .report-ledger tbody tr:nth-child(even) > td:not(.money-in):not(.money-out) {

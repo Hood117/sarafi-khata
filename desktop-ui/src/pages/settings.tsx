@@ -224,6 +224,11 @@ export function SettingsPage() {
   const [resetTyped, setResetTyped] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [databaseUnlocked, setDatabaseUnlocked] = useState(false);
+  const [databasePasswordBusy, setDatabasePasswordBusy] = useState(false);
+  const [databasePasswordError, setDatabasePasswordError] = useState<string | null>(
+    null,
+  );
 
   const [worldSearch, setWorldSearch] = useState("");
   const [worldPage, setWorldPage] = useState(1);
@@ -258,6 +263,18 @@ export function SettingsPage() {
     if (tab === "backup" && !canManageBackup) selectTab("general");
     if (tab === "database" && !canResetDatabase) selectTab("general");
   }, [tab, canManageUsers, canManageBackup, canResetDatabase, selectTab]);
+
+  // Require admin password on every entry to Database (strict — no session cache).
+  useEffect(() => {
+    if (tab !== "database") {
+      setDatabaseUnlocked(false);
+      setDatabasePasswordBusy(false);
+      setDatabasePasswordError(null);
+      setShowResetModal(false);
+      setResetTyped("");
+      setResetError(null);
+    }
+  }, [tab]);
 
   const refreshBackups = useCallback(() => {
     void listDbBackups()
@@ -452,7 +469,22 @@ export function SettingsPage() {
     }
   }
 
+  async function handleDatabasePasswordConfirm(password: string) {
+    if (databasePasswordBusy) return;
+    setDatabasePasswordBusy(true);
+    setDatabasePasswordError(null);
+    try {
+      await verifyAdminPassword(password);
+      setDatabaseUnlocked(true);
+    } catch (err: unknown) {
+      setDatabasePasswordError(errorMessage(err, t.users.adminPasswordRequired));
+    } finally {
+      setDatabasePasswordBusy(false);
+    }
+  }
+
   async function handleResetBusinessData() {
+    if (!databaseUnlocked) return;
     if (resetTyped !== "RESET") return;
     const ok = await confirm({
       title: t.common.reset,
@@ -1464,26 +1496,51 @@ export function SettingsPage() {
       ) : null}
 
       {tab === "database" && canResetDatabase ? (
-        <div className="card stack">
-          <h2 style={{ margin: 0, fontSize: "1.05rem" }}>{t.settings.database}</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            {t.settings.resetBusinessDataHint}
-          </p>
-          <div>
-            <button
-              type="button"
-              className="secondary danger"
-              disabled={resetBusy}
-              onClick={() => {
-                setResetTyped("");
-                setResetError(null);
-                setShowResetModal(true);
-              }}
-            >
-              {t.settings.resetBusinessData}
-            </button>
+        databaseUnlocked ? (
+          <div className="card stack">
+            <h2 style={{ margin: 0, fontSize: "1.05rem" }}>{t.settings.database}</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              {t.settings.resetBusinessDataHint}
+            </p>
+            <div>
+              <button
+                type="button"
+                className="secondary danger"
+                disabled={resetBusy}
+                onClick={() => {
+                  setResetTyped("");
+                  setResetError(null);
+                  setShowResetModal(true);
+                }}
+              >
+                {t.settings.resetBusinessData}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="card stack">
+              <h2 style={{ margin: 0, fontSize: "1.05rem" }}>{t.settings.database}</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                {t.settings.databaseUnlockHint}
+              </p>
+            </div>
+            <AdminPasswordConfirmModal
+              open
+              busy={databasePasswordBusy}
+              error={databasePasswordError}
+              title={t.users.confirmAdminPasswordHint}
+              summary={t.settings.databaseUnlockHint}
+              confirmLabel={t.common.confirm}
+              busyLabel={t.common.saving}
+              onCancel={() => {
+                if (databasePasswordBusy) return;
+                selectTab("general");
+              }}
+              onConfirm={(password) => void handleDatabasePasswordConfirm(password)}
+            />
+          </>
+        )
       ) : null}
 
       {showUserForm ? (
@@ -1540,7 +1597,7 @@ export function SettingsPage() {
         />
       ) : null}
 
-      {showResetModal ? (
+      {showResetModal && databaseUnlocked ? (
         <Modal
           title={t.settings.resetBusinessData}
           onClose={() => {

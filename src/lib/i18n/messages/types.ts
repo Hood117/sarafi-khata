@@ -1568,6 +1568,7 @@ export type Dictionary = {
     shortcutNavigateResults: string;
     shortcutNavigateTabs: string;
     database: string;
+    databaseUnlockHint: string;
     resetBusinessData: string;
     resetBusinessDataHint: string;
     resetBusinessDataWarning: string;
