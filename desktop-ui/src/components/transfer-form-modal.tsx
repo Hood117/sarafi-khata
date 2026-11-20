@@ -20,6 +20,7 @@ import {
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { MovementFxAmountFields } from "@desktop/components/movement-fx-amount-fields";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useLocale, useT } from "@desktop/i18n";
 import {
   endSubmit,
@@ -174,6 +175,7 @@ export function TransferFormModal({
   const t = useT();
   const { locale } = useLocale();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
   const fromWrapRef = useRef<HTMLLabelElement>(null);
   const toWrapRef = useRef<HTMLLabelElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -414,7 +416,7 @@ export function TransferFormModal({
   ]);
 
   useEffect(() => {
-    if (!open || descriptionDirty) return;
+    if (!open || descriptionDirty || !autoDescriptionEnabled) return;
     const next = buildTransferDescription(t.desk, {
       fromName: form.fromCustomerLabel,
       toName: form.toCustomerLabel,
@@ -430,6 +432,7 @@ export function TransferFormModal({
   }, [
     open,
     descriptionDirty,
+    autoDescriptionEnabled,
     form.amount,
     form.currencyCode,
     form.receiveAmount,
@@ -633,7 +636,16 @@ export function TransferFormModal({
         // Include time so same-day ledger sort matches daybook (posting order).
         valueDate: `${datePart} ${timePart}`,
         description: appendEmployeeLine(
-          form.description.trim() || undefined,
+          form.description.trim() ||
+            buildTransferDescription(t.desk, {
+              fromName: form.fromCustomerLabel,
+              toName: form.toCustomerLabel,
+              amount: form.amount,
+              currency: form.currencyCode,
+              receiveAmount: form.receiveAmount,
+              receiveCurrency: form.receiveCurrencyCode,
+              locale,
+            }),
           employeeName,
           t.employees.employee,
         ),

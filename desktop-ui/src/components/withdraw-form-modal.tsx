@@ -18,6 +18,7 @@ import {
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { MovementFxAmountFields } from "@desktop/components/movement-fx-amount-fields";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useLocale, useT } from "@desktop/i18n";
 import {
   endSubmit,
@@ -96,6 +97,7 @@ export function WithdrawFormModal({
   const t = useT();
   const { locale } = useLocale();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
   const searchWrapRef = useRef<HTMLLabelElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
@@ -291,7 +293,7 @@ export function WithdrawFormModal({
   ]);
 
   useEffect(() => {
-    if (!open || descriptionDirty) return;
+    if (!open || descriptionDirty || !autoDescriptionEnabled) return;
     const actedBy =
       form.receiverType === "other" ? form.receiverName.trim() || null : null;
     const next = buildWithdrawDescription(t.desk, {
@@ -309,6 +311,7 @@ export function WithdrawFormModal({
   }, [
     open,
     descriptionDirty,
+    autoDescriptionEnabled,
     form.amount,
     form.currencyCode,
     form.cashAmount,
@@ -441,6 +444,19 @@ export function WithdrawFormModal({
     setSaving(true);
     setError(null);
     try {
+      const actedBy =
+        form.receiverType === "other" ? form.receiverName.trim() || null : null;
+      const description =
+        form.description.trim() ||
+        buildWithdrawDescription(t.desk, {
+          customerName: form.customerLabel,
+          amount: form.amount,
+          currency: form.currencyCode,
+          cashAmount: form.cashAmount,
+          cashCurrency: form.cashCurrencyCode,
+          actedByName: actedBy,
+          locale,
+        });
       const result = await customerTakeMoney({
         customerId: form.customerId,
         currencyCode: form.currencyCode,
@@ -457,9 +473,8 @@ export function WithdrawFormModal({
         reference: replaceId
           ? form.reference.trim() || undefined
           : newInternalRef("WD"),
-        description: form.description.trim() || undefined,
-        actedByName:
-          form.receiverType === "other" ? form.receiverName.trim() || undefined : undefined,
+        description,
+        actedByName: actedBy || undefined,
         notes: appendEmployeeLine(
           undefined,
           employeeName,

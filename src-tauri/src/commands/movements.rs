@@ -830,32 +830,36 @@ pub fn customer_add_money(
     .filter(|s| !s.is_empty())
     .map(|s| s.to_string())
     .unwrap_or_else(now_sqlite);
-  let mut description = if previous < 0 {
-    match &cash_fx {
-      Some((_, cash_code, _, cash_amount)) => format!(
-        "{customer_name} deposited {} {cash_code} as {} {currency_code} — debt repayment",
-        format_amount_commas(cash_amount),
-        format_amount_commas(&account_amount),
-      ),
-      None => {
-        deposit_debt_repayment_description(&customer_name, &account_amount, &currency_code)
+  // Prefer any non-empty description from the UI (editable even for debt repayment).
+  // Empty → generate; negative balance still gets debt-repayment wording as fallback.
+  let mut description = input
+    .description
+    .map(|s| s.trim().to_string())
+    .filter(|s| !s.is_empty())
+    .unwrap_or_else(|| {
+      if previous < 0 {
+        match &cash_fx {
+          Some((_, cash_code, _, cash_amount)) => format!(
+            "{customer_name} deposited {} {cash_code} as {} {currency_code} — debt repayment",
+            format_amount_commas(cash_amount),
+            format_amount_commas(&account_amount),
+          ),
+          None => {
+            deposit_debt_repayment_description(&customer_name, &account_amount, &currency_code)
+          }
+        }
+      } else {
+        let by = acted_by_clause(input.acted_by_name);
+        match &cash_fx {
+          Some((_, cash_code, _, cash_amount)) => format!(
+            "{customer_name} deposited {} {cash_code} cash for {} {currency_code} to his account {by}",
+            format_amount_commas(cash_amount),
+            format_amount_commas(&account_amount),
+          ),
+          None => deposit_description(&customer_name, &amount_raw, &currency_code, &by),
+        }
       }
-    }
-  } else {
-    let by = acted_by_clause(input.acted_by_name);
-    input
-      .description
-      .map(|s| s.trim().to_string())
-      .filter(|s| !s.is_empty())
-      .unwrap_or_else(|| match &cash_fx {
-        Some((_, cash_code, _, cash_amount)) => format!(
-          "{customer_name} deposited {} {cash_code} cash for {} {currency_code} to his account {by}",
-          format_amount_commas(cash_amount),
-          format_amount_commas(&account_amount),
-        ),
-        None => deposit_description(&customer_name, &amount_raw, &currency_code, &by),
-      })
-  };
+    });
   if let Some(extra) = input
     .notes
     .as_deref()

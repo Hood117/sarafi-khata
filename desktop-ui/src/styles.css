@@ -7958,6 +7958,73 @@ html[dir="rtl"] .customer-history-scroll .report-ledger .ledger-draft-amount {
   line-height: 1.2;
 }
 
+.customer-balances-summary-btn {
+  gap: 0.35rem;
+}
+
+.customer-balances-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.customer-balances-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 3%, var(--surface-solid, #fff));
+}
+
+.customer-balances-summary-currency {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.customer-balances-summary-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.customer-balances-summary-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-balances-summary-amount {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.customer-balances-summary-code {
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted, var(--muted));
+}
+
+.customer-balances-summary-row.money-in .customer-balances-summary-amount,
+.customer-balances-summary-row.money-in .customer-balances-summary-code {
+  color: var(--money-in, #1a7a45);
+}
+
+.customer-balances-summary-row.money-out .customer-balances-summary-amount,
+.customer-balances-summary-row.money-out .customer-balances-summary-code {
+  color: var(--money-out, #b42318);
+}
+
 .customer-detail-head .customer-photo-slot {
   grid-area: photo;
   width: 84px;

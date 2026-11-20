@@ -22,6 +22,7 @@ import {
 } from "@desktop/api";
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useLocale, useT } from "@desktop/i18n";
 import { localizedCurrencyName } from "@desktop/lib/currency-labels";
 import {
@@ -116,6 +117,7 @@ export function ExchangeFormModal({
   const t = useT();
   const { locale } = useLocale();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
   const amountRef = useRef<HTMLInputElement>(null);
   const searchWrapRef = useRef<HTMLLabelElement>(null);
   const submittingRef = useRef(false);
@@ -139,6 +141,7 @@ export function ExchangeFormModal({
   const [lastEdited, setLastEdited] = useState<"buy" | "rate" | "sell">("buy");
   const [employeeId, setEmployeeId] = useState("");
   const [employeeName, setEmployeeName] = useState("");
+  const [descriptionDraft, setDescriptionDraft] = useState("");
 
   const autoDescription = useMemo(() => {
     const buyAmt = form.buyAmount.trim() || "0";
@@ -422,6 +425,7 @@ export function ExchangeFormModal({
     }
     setEmployeeId("");
     setEmployeeName("");
+    setDescriptionDraft("");
     setError(null);
     setSuggestions([]);
     setPartnerSuggestions([]);
@@ -703,7 +707,9 @@ export function ExchangeFormModal({
         walkInName,
         valueDate: form.valueDate || todayIso(),
         description: appendEmployeeLine(
-          autoDescription,
+          autoDescriptionEnabled
+            ? autoDescription
+            : descriptionDraft.trim() || autoDescription,
           employeeName,
           t.employees.employee,
         ),
@@ -1097,9 +1103,20 @@ export function ExchangeFormModal({
               {rateBlock}
             </div>
 
-            <p className="muted exchange-compact-desc" title={autoDescription}>
-              {autoDescription}
-            </p>
+            {autoDescriptionEnabled ? (
+              <p className="muted exchange-compact-desc" title={autoDescription}>
+                {autoDescription}
+              </p>
+            ) : (
+              <label className="exchange-compact-desc">
+                <span className="muted">{t.common.description}</span>
+                <input
+                  value={descriptionDraft}
+                  placeholder={autoDescription}
+                  onChange={(e) => setDescriptionDraft(e.target.value)}
+                />
+              </label>
+            )}
 
             <ModalFormActions
               inline

@@ -513,6 +513,8 @@ pub fn run() {
       commands::set_business_name,
       commands::get_cash_tracking,
       commands::set_cash_tracking,
+      commands::get_auto_description,
+      commands::set_auto_description,
       commands::get_ui_text_prefs,
       commands::set_ui_text_prefs,
       commands::get_owner_capital_snapshot,

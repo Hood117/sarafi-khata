@@ -16,6 +16,7 @@ import {
   type TransactionDetail,
 } from "@desktop/api";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useT } from "@desktop/i18n";
 import {
   endSubmit,
@@ -57,7 +58,7 @@ function mapApiOpeningToLine(
   };
 }
 
-function mapOpeningKata(lines: OpeningLine[]) {
+function mapOpeningKata(lines: OpeningLine[], fallbackDescription: string) {
   return lines
     .filter((l) => normalizeAmountInput(l.amount).trim())
     .map((l) => ({
@@ -65,7 +66,7 @@ function mapOpeningKata(lines: OpeningLine[]) {
       currencyCode: l.currencyCode,
       amount: normalizeAmountInput(l.amount).trim(),
       direction: l.direction,
-      description: l.description.trim() || null,
+      description: l.description.trim() || fallbackDescription.trim() || null,
       notes: l.notes.trim() || null,
       valueDate: l.valueDate.trim() || null,
     }));
@@ -140,6 +141,13 @@ export function OpeningBalanceFormModal({
 }: Props) {
   const t = useT();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
+  const customerOpeningDesc = autoDescriptionEnabled
+    ? t.openingKata.defaultDescription
+    : "";
+  const partnerOpeningDesc = autoDescriptionEnabled
+    ? t.openingKata.partnerDefaultDescription
+    : "";
   const [currencies, setCurrencies] = useState<CurrencyListItem[]>([]);
   const [line, setLine] = useState<OpeningLine | null>(null);
   const [owner, setOwner] = useState<Owner | null>(null);
@@ -181,8 +189,6 @@ export function OpeningBalanceFormModal({
         const active = page.items.filter((x) => x.isActive);
         setCurrencies(active);
         const defaultCcy = pickDefaultCurrency(active);
-        const defaultDesc = t.openingKata.defaultDescription;
-
         let resolved: Owner | null = null;
         if (detail.customerId) {
           resolved = { kind: "customer", customer: await getCustomer(detail.customerId) };
@@ -203,9 +209,7 @@ export function OpeningBalanceFormModal({
             : resolved.partner.openingKata;
         const existing = kata.find((l) => l.transactionId === txId);
         const fallbackDesc =
-          resolved.kind === "partner"
-            ? t.openingKata.partnerDefaultDescription
-            : defaultDesc;
+          resolved.kind === "partner" ? partnerOpeningDesc : customerOpeningDesc;
         if (existing) {
           setInKata(true);
           setLine(mapApiOpeningToLine(existing, fallbackDesc));
@@ -230,8 +234,8 @@ export function OpeningBalanceFormModal({
     editTransactionId,
     t.errors.loadGeneric,
     t.errors.openingKataSave,
-    t.openingKata.defaultDescription,
-    t.openingKata.partnerDefaultDescription,
+    customerOpeningDesc,
+    partnerOpeningDesc,
   ]);
 
   async function handleSubmit(event: FormEvent) {
@@ -250,7 +254,7 @@ export function OpeningBalanceFormModal({
       if (owner.kind === "customer") {
         const rest = owner.customer.openingKata
           .filter((l) => l.transactionId !== txId)
-          .map((l) => mapApiOpeningToLine(l, t.openingKata.defaultDescription));
+          .map((l) => mapApiOpeningToLine(l, customerOpeningDesc));
         if (!inKata) {
           await softDeleteMovement({ id: txId, createdById: session.userId });
         }
@@ -264,12 +268,15 @@ export function OpeningBalanceFormModal({
           notes: owner.customer.notes ?? null,
           customerType: owner.customer.customerType,
           actorUserId: session.userId,
-          openingKata: mapOpeningKata([...rest, edited]),
+          openingKata: mapOpeningKata(
+            [...rest, edited],
+            t.openingKata.defaultDescription,
+          ),
         });
       } else {
         const rest = owner.partner.openingKata
           .filter((l) => l.transactionId !== txId)
-          .map((l) => mapApiOpeningToLine(l, t.openingKata.partnerDefaultDescription));
+          .map((l) => mapApiOpeningToLine(l, partnerOpeningDesc));
         if (!inKata) {
           await softDeleteMovement({ id: txId, createdById: session.userId });
         }
@@ -286,7 +293,10 @@ export function OpeningBalanceFormModal({
           commissionFeeAmount: owner.partner.commissionFeeAmount,
           commissionCurrencyId: owner.partner.commissionCurrencyId,
           actorUserId: session.userId,
-          openingKata: mapOpeningKata([...rest, edited]),
+          openingKata: mapOpeningKata(
+            [...rest, edited],
+            t.openingKata.partnerDefaultDescription,
+          ),
         });
       }
       notifyMovementSaved();

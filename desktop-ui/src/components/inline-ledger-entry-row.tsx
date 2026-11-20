@@ -6,6 +6,7 @@ import {
   type CustomerBalanceRow,
 } from "@desktop/api";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { notifyMovementSaved } from "@desktop/lib/desk-events";
 import { useLocale, useT } from "@desktop/i18n";
 import { localizedCurrencyName } from "@desktop/lib/currency-labels";
@@ -15,7 +16,10 @@ import {
   buildWithdrawDescription,
 } from "@desktop/lib/movement-description";
 import { newInternalRef } from "@desktop/lib/tx-ref";
-import { normalizeAmountInput } from "@desktop/lib/western-digits";
+import {
+  normalizeAmountInput,
+  parseSignedAmountNumber,
+} from "@desktop/lib/western-digits";
 import { AmountInput } from "@desktop/ui/amount-input";
 import { CurrencyFlag } from "@desktop/ui/currency-flag";
 
@@ -45,11 +49,13 @@ export function InlineLedgerEntryRow({
   const t = useT();
   const { locale } = useLocale();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
   const rowRef = useRef<HTMLTableRowElement>(null);
   const creditRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
 
   const [note, setNote] = useState("");
+  const [noteDirty, setNoteDirty] = useState(false);
   const [side, setSide] = useState<Side>("credit");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(currencyCode);
@@ -76,7 +82,9 @@ export function InlineLedgerEntryRow({
     );
     return buildDepositDescription(t.desk, {
       ...opts,
-      isDebtRepayment: bal ? toNumber(bal.balanceDisplay) < 0 : false,
+      isDebtRepayment: bal
+        ? parseSignedAmountNumber(bal.balanceDisplay) < 0
+        : false,
     });
   }
 
@@ -88,17 +96,21 @@ export function InlineLedgerEntryRow({
   useEffect(() => {
     const next = currencyCode.trim().toUpperCase();
     setCurrency(next);
-    setNote(autoNote(side, amount, next));
+    if (autoDescriptionEnabled && !noteDirty) {
+      setNote(autoNote(side, amount, next));
+    }
     setError(null);
     // Intentionally sync from the parent tab only; amount/side stay local.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tab-driven currency sync
-  }, [currencyCode]);
+  }, [currencyCode, autoDescriptionEnabled]);
 
   function typeAmount(nextSide: Side, value: string) {
     const cleaned = normalizeAmountInput(value);
     setSide(nextSide);
     setAmount(cleaned);
-    setNote(autoNote(nextSide, cleaned, currency));
+    if (autoDescriptionEnabled && !noteDirty) {
+      setNote(autoNote(nextSide, cleaned, currency));
+    }
     setError(null);
   }
 
@@ -123,7 +135,7 @@ export function InlineLedgerEntryRow({
       amount: amountClean,
       valueDate: `${todayIso()} ${nowTime()}:00`,
       reference: newInternalRef(side === "credit" ? "DEP" : "WD"),
-      description: note.trim() || undefined,
+      description: note.trim() || autoNote(side, amountClean, currency) || undefined,
       paymentMethod: "Cash",
       createdById: session.userId,
     };
@@ -176,7 +188,10 @@ export function InlineLedgerEntryRow({
           <input
             value={note}
             placeholder={t.customers.ledgerNotesPlaceholder}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => {
+              setNoteDirty(true);
+              setNote(e.target.value);
+            }}
           />
         </td>
         {amountCell("credit")}

@@ -1547,6 +1547,10 @@ export type Dictionary = {
     trackShopCashHint: string;
     trackShopCashOn: string;
     trackShopCashOff: string;
+    autoDescription: string;
+    autoDescriptionHint: string;
+    autoDescriptionOn: string;
+    autoDescriptionOff: string;
     keyboardShortcuts: string;
     keyboardShortcutsHint: string;
     shortcutOk: string;

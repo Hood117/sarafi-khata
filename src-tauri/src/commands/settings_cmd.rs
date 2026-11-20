@@ -1,4 +1,4 @@
-//! App settings — locale, business name, UI text prefs, and cash tracking (SystemSetting keys).
+//! App settings — locale, business name, UI text prefs, cash tracking, and auto description.
 
 use chrono::Utc;
 use rusqlite::OptionalExtension;
@@ -8,7 +8,10 @@ use uuid::Uuid;
 
 use crate::commands::authorize::{require_auth, require_settings};
 use crate::error::AppError;
-use crate::ledger::{is_cash_tracking_enabled, normalize_cash_tracking, CASH_TRACKING_KEY};
+use crate::ledger::{
+  is_auto_description_enabled, is_cash_tracking_enabled, normalize_auto_description,
+  normalize_cash_tracking, AUTO_DESCRIPTION_KEY, CASH_TRACKING_KEY,
+};
 use crate::state::AppState;
 
 const LOCALE_KEY: &str = "app.locale";
@@ -328,5 +331,42 @@ pub fn set_cash_tracking(
   upsert_setting(&conn, CASH_TRACKING_KEY, value)?;
   Ok(CashTrackingSetting {
     cash_tracking: value.into(),
+  })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoDescriptionSetting {
+  /// `"on"` | `"off"` — default on when unset.
+  pub auto_description: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetAutoDescriptionInput {
+  pub auto_description: String,
+}
+
+#[tauri::command]
+pub fn get_auto_description(state: State<'_, AppState>) -> Result<AutoDescriptionSetting, AppError> {
+  let conn = state.db.lock();
+  let _actor = require_auth(&state, &conn)?;
+  let enabled = is_auto_description_enabled(&conn)?;
+  Ok(AutoDescriptionSetting {
+    auto_description: if enabled { "on".into() } else { "off".into() },
+  })
+}
+
+#[tauri::command]
+pub fn set_auto_description(
+  state: State<'_, AppState>,
+  input: SetAutoDescriptionInput,
+) -> Result<AutoDescriptionSetting, AppError> {
+  let value = normalize_auto_description(&input.auto_description)?;
+  let conn = state.db.lock();
+  let _actor = require_settings(&state, &conn)?;
+  upsert_setting(&conn, AUTO_DESCRIPTION_KEY, value)?;
+  Ok(AutoDescriptionSetting {
+    auto_description: value.into(),
   })
 }

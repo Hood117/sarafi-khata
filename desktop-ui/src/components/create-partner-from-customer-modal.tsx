@@ -8,6 +8,7 @@ import {
   type PartnerDetail,
 } from "@desktop/api";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { notifyDeskDataChanged, notifyPartnerCreated } from "@desktop/lib/desk-events";
 import { useT } from "@desktop/i18n";
 import {
@@ -31,7 +32,7 @@ type CreatePartnerFromCustomerModalProps = {
   onCreated: (partner: PartnerDetail) => void;
 };
 
-function mapOpeningKata(lines: OpeningLine[]) {
+function mapOpeningKata(lines: OpeningLine[], fallbackDescription: string) {
   return lines
     .filter((l) => l.amount.trim())
     .map((l) => ({
@@ -39,7 +40,7 @@ function mapOpeningKata(lines: OpeningLine[]) {
       currencyCode: l.currencyCode,
       amount: l.amount.trim(),
       direction: l.direction,
-      description: l.description.trim() || null,
+      description: l.description.trim() || fallbackDescription.trim() || null,
       notes: l.notes.trim() || null,
       valueDate: l.valueDate.trim() || null,
     }));
@@ -52,6 +53,10 @@ export function CreatePartnerFromCustomerModal({
 }: CreatePartnerFromCustomerModalProps) {
   const t = useT();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
+  const openingDefaultDesc = autoDescriptionEnabled
+    ? t.openingKata.partnerDefaultDescription
+    : "";
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [notes, setNotes] = useState(customer.notes ?? "");
@@ -61,7 +66,7 @@ export function CreatePartnerFromCustomerModal({
   const [commissionCurrencyId, setCommissionCurrencyId] = useState("");
   const [currencies, setCurrencies] = useState<CurrencyListItem[]>([]);
   const [openingLines, setOpeningLines] = useState<OpeningLine[]>(() => [
-    emptyOpeningLine("AFN", t.openingKata.partnerDefaultDescription),
+    emptyOpeningLine("AFN", openingDefaultDesc),
   ]);
   const [busy, setBusy] = useState(false);
   const submittingRef = useRef(false);
@@ -89,7 +94,7 @@ export function CreatePartnerFromCustomerModal({
     return () => {
       cancelled = true;
     };
-  }, [t.openingKata.partnerDefaultDescription]);
+  }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -105,7 +110,10 @@ export function CreatePartnerFromCustomerModal({
     setBusy(true);
     setError(null);
     try {
-      const openingKata = mapOpeningKata(openingLines);
+      const openingKata = mapOpeningKata(
+        openingLines,
+        t.openingKata.partnerDefaultDescription,
+      );
       const created = await createPartnerFromCustomer({
         customerId: customer.id,
         city: city.trim() || null,
@@ -222,10 +230,7 @@ export function CreatePartnerFromCustomerModal({
         onAdd={() =>
           setOpeningLines((rows) => [
             ...rows,
-            emptyOpeningLine(
-              pickDefaultCurrency(currencies),
-              t.openingKata.partnerDefaultDescription,
-            ),
+            emptyOpeningLine(pickDefaultCurrency(currencies), openingDefaultDesc),
           ])
         }
         onRemove={(index) =>

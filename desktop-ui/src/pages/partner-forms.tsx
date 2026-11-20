@@ -8,6 +8,7 @@ import {
   type PartnerDetail,
 } from "@desktop/api";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { notifyDeskDataChanged, notifyPartnerCreated } from "@desktop/lib/desk-events";
 import { useT } from "@desktop/i18n";
 import {
@@ -26,7 +27,7 @@ import {
 } from "@desktop/ui/opening-kata-fields";
 import { PhoneInput } from "@desktop/ui/phone-input";
 
-function mapOpeningKata(lines: OpeningLine[]) {
+function mapOpeningKata(lines: OpeningLine[], fallbackDescription: string) {
   return lines
     .filter((l) => l.amount.trim())
     .map((l) => ({
@@ -34,7 +35,7 @@ function mapOpeningKata(lines: OpeningLine[]) {
       currencyCode: l.currencyCode,
       amount: l.amount.trim(),
       direction: l.direction,
-      description: l.description.trim() || null,
+      description: l.description.trim() || fallbackDescription.trim() || null,
       notes: l.notes.trim() || null,
       valueDate: l.valueDate.trim() || null,
     }));
@@ -72,6 +73,10 @@ export function PartnerForm({
 }: PartnerFormProps) {
   const t = useT();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
+  const openingDefaultDesc = autoDescriptionEnabled
+    ? t.openingKata.partnerDefaultDescription
+    : "";
   const isEdit = Boolean(partner?.id);
   const [name, setName] = useState(partner?.name ?? "");
   const [phone, setPhone] = useState(partner?.phone ?? "");
@@ -83,10 +88,10 @@ export function PartnerForm({
   const [openingLines, setOpeningLines] = useState<OpeningLine[]>(() => {
     if (partner && (partner.openingKata?.length ?? 0) > 0) {
       return partner.openingKata.map((line) =>
-        mapApiOpeningToLine(line, t.openingKata.partnerDefaultDescription),
+        mapApiOpeningToLine(line, openingDefaultDesc),
       );
     }
-    return [emptyOpeningLine("AFN", t.openingKata.partnerDefaultDescription)];
+    return [emptyOpeningLine("AFN", openingDefaultDesc)];
   });
   const [busy, setBusy] = useState(false);
   const submittingRef = useRef(false);
@@ -104,11 +109,11 @@ export function PartnerForm({
     setOpeningLines(
       (partner.openingKata?.length ?? 0) > 0
         ? partner.openingKata.map((line) =>
-            mapApiOpeningToLine(line, t.openingKata.partnerDefaultDescription),
+            mapApiOpeningToLine(line, openingDefaultDesc),
           )
-        : [emptyOpeningLine("AFN", t.openingKata.partnerDefaultDescription)],
+        : [emptyOpeningLine("AFN", openingDefaultDesc)],
     );
-  }, [partner, t.openingKata.partnerDefaultDescription]);
+  }, [partner, openingDefaultDesc]);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +130,7 @@ export function PartnerForm({
             }));
           }
           return [
-            emptyOpeningLine(defaultCcy, t.openingKata.partnerDefaultDescription),
+            emptyOpeningLine(defaultCcy, openingDefaultDesc),
           ];
         });
       })
@@ -133,7 +138,7 @@ export function PartnerForm({
     return () => {
       cancelled = true;
     };
-  }, [isEdit, t.openingKata.partnerDefaultDescription]);
+  }, [isEdit, openingDefaultDesc]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -158,7 +163,10 @@ export function PartnerForm({
     setBusy(true);
     setError(null);
     try {
-      const openingKata = mapOpeningKata(openingLines);
+      const openingKata = mapOpeningKata(
+        openingLines,
+        t.openingKata.partnerDefaultDescription,
+      );
       const phoneValue = phoneResult.value as string;
       if (isEdit && partner) {
         const updated = await updatePartner({
@@ -265,10 +273,7 @@ export function PartnerForm({
         onAdd={() =>
           setOpeningLines((rows) => [
             ...rows,
-            emptyOpeningLine(
-              pickDefaultCurrency(currencies),
-              t.openingKata.partnerDefaultDescription,
-            ),
+            emptyOpeningLine(pickDefaultCurrency(currencies), openingDefaultDesc),
           ])
         }
         onRemove={(index) =>

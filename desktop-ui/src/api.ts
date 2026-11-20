@@ -1811,6 +1811,21 @@ export function setCashTracking(cashTracking: "on" | "off") {
   });
 }
 
+export type AutoDescriptionSetting = {
+  /** `"on"` | `"off"` — default on when unset. */
+  autoDescription: string;
+};
+
+export function getAutoDescription() {
+  return invoke<AutoDescriptionSetting>("get_auto_description");
+}
+
+export function setAutoDescription(autoDescription: "on" | "off") {
+  return invoke<AutoDescriptionSetting>("set_auto_description", {
+    input: { autoDescription },
+  });
+}
+
 export type UiTextPrefs = {
   fontSize: string;
   fontFamily: string;

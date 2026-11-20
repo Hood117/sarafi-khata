@@ -1611,6 +1611,11 @@ Your current data was not changed.`,
       "On: deposit, withdraw, exchange, and hawala also update Main Vault cash. Off: customer ledger only (who owes whom) — no shop cash position.",
     trackShopCashOn: "On",
     trackShopCashOff: "Off",
+    autoDescription: "Auto description",
+    autoDescriptionHint:
+      "On: forms fill descriptions automatically (deposit, withdraw, opening balance, debt repayment, etc.). Off: leave the field empty or type your own — even a dot or dash is kept; empty still uses the system wording.",
+    autoDescriptionOn: "On",
+    autoDescriptionOff: "Off",
     keyboardShortcuts: "Keyboard shortcuts",
     keyboardShortcutsHint:
       "These shortcuts work across the desk. If an action is not available, the shortcut does nothing.",

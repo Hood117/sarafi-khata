@@ -21,6 +21,7 @@ import {
   type FingerprintScanStatus,
 } from "@desktop/components/fingerprint-scan-stage";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useT } from "@desktop/i18n";
 import {
   endSubmit,
@@ -52,7 +53,7 @@ import { Modal } from "@desktop/ui/modal";
 import { PhoneInput } from "@desktop/ui/phone-input";
 import { ModalErrorBanner } from "@desktop/ui/modal-error-banner";
 
-function mapOpeningKata(lines: OpeningLine[]) {
+function mapOpeningKata(lines: OpeningLine[], fallbackDescription: string) {
   return lines
     .filter((l) => normalizeAmountInput(l.amount).trim())
     .map((l) => ({
@@ -60,7 +61,7 @@ function mapOpeningKata(lines: OpeningLine[]) {
       currencyCode: l.currencyCode,
       amount: normalizeAmountInput(l.amount).trim(),
       direction: l.direction,
-      description: l.description.trim() || null,
+      description: l.description.trim() || fallbackDescription.trim() || null,
       notes: l.notes.trim() || null,
       valueDate: l.valueDate.trim() || null,
     }));
@@ -267,6 +268,10 @@ export function CustomerCreateForm({
 }) {
   const { session } = useAuth();
   const t = useT();
+  const { autoDescriptionEnabled } = useAutoDescription();
+  const openingDefaultDesc = autoDescriptionEnabled
+    ? t.openingKata.defaultDescription
+    : "";
   const [editing, setEditing] = useState<CustomerDetail | null>(null);
   const [fullName, setFullName] = useState("");
   const [fatherName, setFatherName] = useState("");
@@ -293,7 +298,7 @@ export function CustomerCreateForm({
     setOpeningLines,
     updateLine,
     defaultCcy,
-  } = useCurrenciesAndOpening(t.openingKata.defaultDescription);
+  } = useCurrenciesAndOpening(openingDefaultDesc);
 
   function resetBlank() {
     setEditing(null);
@@ -305,7 +310,7 @@ export function CustomerCreateForm({
     setNotes("");
     setPhoto(null);
     setCustomerType("PERMANENT");
-    setOpeningLines([emptyOpeningLine(defaultCcy, t.openingKata.defaultDescription)]);
+    setOpeningLines([emptyOpeningLine(defaultCcy, openingDefaultDesc)]);
     setError(null);
     setAwaitingEnroll(null);
     setSaveAndNewAfterEnroll(false);
@@ -329,12 +334,12 @@ export function CustomerCreateForm({
     if (customer.openingKata.length > 0) {
       setOpeningLines(
         customer.openingKata.map((line) =>
-          mapApiOpeningToLine(line, t.openingKata.defaultDescription),
+          mapApiOpeningToLine(line, openingDefaultDesc),
         ),
       );
     } else {
       setOpeningLines([
-        emptyOpeningLine(defaultCcy, t.openingKata.defaultDescription),
+        emptyOpeningLine(defaultCcy, openingDefaultDesc),
       ]);
     }
     setError(null);
@@ -383,7 +388,10 @@ export function CustomerCreateForm({
     setBusy(true);
     setError(null);
     try {
-      const openingKata = mapOpeningKata(openingLines);
+      const openingKata = mapOpeningKata(
+        openingLines,
+        t.openingKata.defaultDescription,
+      );
       const phoneValue = phoneResult.value ?? "";
       if (editing) {
         const updated = await updateCustomer({
@@ -560,7 +568,7 @@ export function CustomerCreateForm({
                 onAdd={() =>
                   setOpeningLines((rows) => [
                     ...rows,
-                    emptyOpeningLine(defaultCcy, t.openingKata.defaultDescription),
+                    emptyOpeningLine(defaultCcy, openingDefaultDesc),
                   ])
                 }
                 onRemove={(index) =>
@@ -892,14 +900,18 @@ export function CustomerEditForm({
 }) {
   const { session } = useAuth();
   const t = useT();
+  const { autoDescriptionEnabled } = useAutoDescription();
+  const openingDefaultDesc = autoDescriptionEnabled
+    ? t.openingKata.defaultDescription
+    : "";
   const initialOpeningLines = useMemo(
     () =>
       customer.openingKata.length > 0
         ? customer.openingKata.map((line) =>
-            mapApiOpeningToLine(line, t.openingKata.defaultDescription),
+            mapApiOpeningToLine(line, openingDefaultDesc),
           )
         : null,
-    [customer.openingKata, t.openingKata.defaultDescription],
+    [customer.openingKata, openingDefaultDesc],
   );
   const [fullName, setFullName] = useState(customer.fullName);
   const [fatherName, setFatherName] = useState(customer.fatherName ?? "");
@@ -922,7 +934,7 @@ export function CustomerEditForm({
     setOpeningLines,
     updateLine,
     defaultCcy,
-  } = useCurrenciesAndOpening(t.openingKata.defaultDescription, initialOpeningLines);
+  } = useCurrenciesAndOpening(openingDefaultDesc, initialOpeningLines);
 
   useEffect(() => {
     setFullName(customer.fullName);
@@ -940,15 +952,15 @@ export function CustomerEditForm({
     if (customer.openingKata.length > 0) {
       setOpeningLines(
         customer.openingKata.map((line) =>
-          mapApiOpeningToLine(line, t.openingKata.defaultDescription),
+          mapApiOpeningToLine(line, openingDefaultDesc),
         ),
       );
     } else {
       setOpeningLines([
-        emptyOpeningLine(defaultCcy, t.openingKata.defaultDescription),
+        emptyOpeningLine(defaultCcy, openingDefaultDesc),
       ]);
     }
-  }, [customer, defaultCcy, setOpeningLines, t.openingKata.defaultDescription]);
+  }, [customer, defaultCcy, setOpeningLines, openingDefaultDesc]);
 
   function onChange(
     field:
@@ -1000,7 +1012,10 @@ export function CustomerEditForm({
         notes: notes.trim() || null,
         customerType,
         actorUserId: session.userId,
-        openingKata: mapOpeningKata(openingLines),
+        openingKata: mapOpeningKata(
+          openingLines,
+          t.openingKata.defaultDescription,
+        ),
         photo: photo ?? "",
       });
       onSaved(updated);
@@ -1070,7 +1085,7 @@ export function CustomerEditForm({
                 onAdd={() =>
                   setOpeningLines((rows) => [
                     ...rows,
-                    emptyOpeningLine(defaultCcy, t.openingKata.defaultDescription),
+                    emptyOpeningLine(defaultCcy, openingDefaultDesc),
                   ])
                 }
                 onRemove={(index) =>

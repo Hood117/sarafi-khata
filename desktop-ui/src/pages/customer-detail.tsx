@@ -6,7 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { Pencil, Printer, Trash2 } from "lucide-react";
+import { Check, Pencil, Printer, Trash2, Wallet } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -286,6 +286,7 @@ export function CustomerDetailPage() {
   const { confirm } = useConfirmDialog();
 
   const [showEdit, setShowEdit] = useState(false);
+  const [balancesSummaryOpen, setBalancesSummaryOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const [depositOpen, setDepositOpen] = useState(false);
   const [editDepositId, setEditDepositId] = useState<string | null>(null);
@@ -323,7 +324,7 @@ export function CustomerDetailPage() {
   const [ledgerDateFrom, setLedgerDateFrom] = useState("");
   const [ledgerDateTo, setLedgerDateTo] = useState("");
   const [ledgerType, setLedgerType] = useState<LedgerTypeFilter>("ALL");
-  const [ledgerCurrency, setLedgerCurrency] = useState(DEFAULT_CURRENCY_CODE);
+  const [ledgerCurrency, setLedgerCurrency] = useState("ALL");
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [printBusy, setPrintBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -574,7 +575,7 @@ export function CustomerDetailPage() {
     setLedgerDateFrom("");
     setLedgerDateTo("");
     setLedgerType("ALL");
-    setLedgerCurrency(DEFAULT_CURRENCY_CODE);
+    setLedgerCurrency("ALL");
     setDraftOpen(false);
     setDepositOpen(false);
   }, [id]);
@@ -825,6 +826,14 @@ export function CustomerDetailPage() {
                   }
                 />
                 <div className="customer-detail-actions">
+                  <button
+                    type="button"
+                    className="btn secondary customer-balances-summary-btn"
+                    onClick={() => setBalancesSummaryOpen(true)}
+                  >
+                    <Wallet className="nav-icon" size={15} aria-hidden />
+                    <span>{t.customers.balances}</span>
+                  </button>
                   {customer.isPurged ? (
                     <p className="muted" style={{ margin: 0, maxWidth: "28rem" }}>
                       {t.customers.purgedNotice}
@@ -938,7 +947,7 @@ export function CustomerDetailPage() {
                 {ledgerDateFrom ||
                 ledgerDateTo ||
                 ledgerType !== "ALL" ||
-                ledgerCurrency !== DEFAULT_CURRENCY_CODE ? (
+                ledgerCurrency !== "ALL" ? (
                   <button
                     type="button"
                     className="secondary"
@@ -946,7 +955,7 @@ export function CustomerDetailPage() {
                       setLedgerDateFrom("");
                       setLedgerDateTo("");
                       setLedgerType("ALL");
-                      setLedgerCurrency(DEFAULT_CURRENCY_CODE);
+                      setLedgerCurrency("ALL");
                     }}
                   >
                     {t.common.clear}
@@ -979,43 +988,56 @@ export function CustomerDetailPage() {
                   role="tablist"
                   aria-label={t.customers.currentBalances}
                 >
+                  <button
+                    type="button"
+                    role="tab"
+                    className={[
+                      "customer-money-cell",
+                      ledgerCurrency === "ALL" ? "is-selected" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-selected={ledgerCurrency === "ALL"}
+                    title={t.common.all}
+                    onClick={() => setLedgerCurrency("ALL")}
+                  >
+                    <span className="customer-money-code">{t.common.all}</span>
+                  </button>
                   {balances.length === 0 ? (
-                    <p className="muted" style={{ margin: 0 }}>{t.common.noData}</p>
+                    <p className="muted" style={{ margin: 0, paddingInline: "0.65rem" }}>
+                      {t.common.noData}
+                    </p>
                   ) : (
                     balances.map((b) => (
-                        <button
-                          type="button"
-                          key={b.currencyCode}
-                          role="tab"
-                          className={[
-                            "customer-money-cell",
-                            moneyToneClass(b.balanceDisplay),
-                            ledgerCurrency === b.currencyCode ? "is-selected" : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                          aria-selected={ledgerCurrency === b.currencyCode}
-                          title={`${b.balanceDisplay} ${b.currencyCode}`}
-                          onClick={() =>
-                            setLedgerCurrency((current) =>
-                              current === b.currencyCode ? "ALL" : b.currencyCode,
-                            )
-                          }
-                        >
-                          <CurrencyFlag
-                            code={b.currencyCode}
-                            className="cash-currency-flag"
-                            size="sm"
-                          />
-                          <span className="customer-money-code">
-                            {localizedCurrencyName(
-                              b.currencyCode,
-                              locale,
-                              b.currencyCode,
-                            )}
-                          </span>
-                        </button>
-                      ))
+                      <button
+                        type="button"
+                        key={b.currencyCode}
+                        role="tab"
+                        className={[
+                          "customer-money-cell",
+                          moneyToneClass(b.balanceDisplay),
+                          ledgerCurrency === b.currencyCode ? "is-selected" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        aria-selected={ledgerCurrency === b.currencyCode}
+                        title={`${b.balanceDisplay} ${b.currencyCode}`}
+                        onClick={() => setLedgerCurrency(b.currencyCode)}
+                      >
+                        <CurrencyFlag
+                          code={b.currencyCode}
+                          className="cash-currency-flag"
+                          size="sm"
+                        />
+                        <span className="customer-money-code">
+                          {localizedCurrencyName(
+                            b.currencyCode,
+                            locale,
+                            b.currencyCode,
+                          )}
+                        </span>
+                      </button>
+                    ))
                   )}
                 </div>
                 {customer.isArchived ? null : (
@@ -1334,6 +1356,64 @@ export function CustomerDetailPage() {
               await load();
             }}
           />
+        </Modal>
+      ) : null}
+
+      {balancesSummaryOpen ? (
+        <Modal
+          title={t.customers.currentBalances}
+          size="md"
+          onClose={() => setBalancesSummaryOpen(false)}
+        >
+          {balances.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>
+              {t.common.noData}
+            </p>
+          ) : (
+            <ul className="customer-balances-summary-list" aria-label={t.customers.currentBalances}>
+              {balances.map((row) => {
+                const side = signedMoney(row.balanceDisplay);
+                const sideLabel =
+                  side > 0
+                    ? t.customers.balanceJama
+                    : side < 0
+                      ? t.customers.balanceBanam
+                      : null;
+                return (
+                  <li
+                    key={row.currencyCode}
+                    className={`customer-balances-summary-row ${moneyToneClass(row.balanceDisplay)}`}
+                  >
+                    <span className="customer-balances-summary-currency">
+                      <CurrencyFlag code={row.currencyCode} size="sm" />
+                      <span className="customer-balances-summary-name">
+                        {localizedCurrencyName(row.currencyCode, locale, row.currencyCode)}
+                      </span>
+                    </span>
+                    <span className="customer-balances-summary-total ltr-text" dir="ltr">
+                      <span className="customer-balances-summary-amount">
+                        {row.balanceDisplay}
+                      </span>
+                      <span className="customer-balances-summary-code">{row.currencyCode}</span>
+                      {sideLabel ? (
+                        <span className="customer-money-side">{sideLabel}</span>
+                      ) : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="modal-actions" style={{ justifyContent: "center" }}>
+            <button
+              type="button"
+              className="btn btn-action btn-action--ok"
+              onClick={() => setBalancesSummaryOpen(false)}
+            >
+              <Check className="nav-icon" size={18} />
+              <span>{t.common.close}</span>
+            </button>
+          </div>
         </Modal>
       ) : null}
 

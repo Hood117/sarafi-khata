@@ -120,6 +120,8 @@ commands.allow = [
   "set_business_name",
   "get_cash_tracking",
   "set_cash_tracking",
+  "get_auto_description",
+  "set_auto_description",
   "get_owner_capital_snapshot",
   "post_owner_capital_move",
   "list_owner_capital_events",

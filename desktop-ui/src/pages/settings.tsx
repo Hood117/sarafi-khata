@@ -11,6 +11,7 @@ import {
   deleteUser,
   enrollUserFingerprint,
   getAdminAuthPinStatus,
+  getAutoDescription,
   getBusinessName,
   getCashTracking,
   listCurrenciesPage,
@@ -54,6 +55,7 @@ import {
   type FingerprintScanStatus,
 } from "@desktop/components/fingerprint-scan-stage";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useCashTracking } from "@desktop/cash-tracking";
 import { useLocale, useT } from "@desktop/i18n";
 import { canAccessScreen, isAdminRole, isSystemAdminUsername } from "@desktop/lib/permissions";
@@ -195,10 +197,17 @@ export function SettingsPage() {
 
   const { cashTrackingEnabled, setCashTrackingEnabled, refresh: refreshCashTracking } =
     useCashTracking();
+  const {
+    autoDescriptionEnabled,
+    setAutoDescriptionEnabled,
+    refresh: refreshAutoDescription,
+  } = useAutoDescription();
   const [businessNameDraft, setBusinessNameDraft] = useState("");
   const [businessNameBusy, setBusinessNameBusy] = useState(false);
   const [cashTrackingDraft, setCashTrackingDraft] = useState<"on" | "off">("on");
   const [cashTrackingBusy, setCashTrackingBusy] = useState(false);
+  const [autoDescriptionDraft, setAutoDescriptionDraft] = useState<"on" | "off">("on");
+  const [autoDescriptionBusy, setAutoDescriptionBusy] = useState(false);
   const [backups, setBackups] = useState<BackupListItem[]>([]);
   const [currencies, setCurrencies] = useState<CurrencyListItem[]>([]);
   const [currenciesTotal, setCurrenciesTotal] = useState(0);
@@ -350,6 +359,9 @@ export function SettingsPage() {
     void getCashTracking()
       .then((row) => setCashTrackingDraft(row.cashTracking === "off" ? "off" : "on"))
       .catch(() => undefined);
+    void getAutoDescription()
+      .then((row) => setAutoDescriptionDraft(row.autoDescription === "off" ? "off" : "on"))
+      .catch(() => undefined);
   }, [tab, refreshCurrencies, refreshUsers, refreshBackups]);
 
   useDeskAction("refresh", refreshActiveTab);
@@ -361,6 +373,9 @@ export function SettingsPage() {
     void getCashTracking()
       .then((row) => setCashTrackingDraft(row.cashTracking === "off" ? "off" : "on"))
       .catch(() => undefined);
+    void getAutoDescription()
+      .then((row) => setAutoDescriptionDraft(row.autoDescription === "off" ? "off" : "on"))
+      .catch(() => undefined);
     refreshBackups();
     refreshCurrencies();
     refreshUsers();
@@ -369,6 +384,10 @@ export function SettingsPage() {
   useEffect(() => {
     setCashTrackingDraft(cashTrackingEnabled ? "on" : "off");
   }, [cashTrackingEnabled]);
+
+  useEffect(() => {
+    setAutoDescriptionDraft(autoDescriptionEnabled ? "on" : "off");
+  }, [autoDescriptionEnabled]);
 
   async function handleSaveBusinessName() {
     setBusinessNameBusy(true);
@@ -397,6 +416,22 @@ export function SettingsPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setCashTrackingBusy(false);
+    }
+  }
+
+  async function handleAutoDescriptionChange(next: "on" | "off") {
+    if (next === autoDescriptionDraft) return;
+    setAutoDescriptionBusy(true);
+    setError(null);
+    try {
+      await setAutoDescriptionEnabled(next === "on");
+      setAutoDescriptionDraft(next);
+      await refreshAutoDescription();
+      showSuccess(t.common.success);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAutoDescriptionBusy(false);
     }
   }
 
@@ -882,9 +917,28 @@ export function SettingsPage() {
                   <option value="off">{t.settings.trackShopCashOff}</option>
                 </select>
               </label>
+
+              <label className="settings-general-field">
+                <span>{t.settings.autoDescription}</span>
+                <select
+                  className="settings-general-select"
+                  value={autoDescriptionDraft}
+                  disabled={autoDescriptionBusy}
+                  title={t.settings.autoDescriptionHint}
+                  onChange={(e) =>
+                    void handleAutoDescriptionChange(e.target.value === "off" ? "off" : "on")
+                  }
+                >
+                  <option value="on">{t.settings.autoDescriptionOn}</option>
+                  <option value="off">{t.settings.autoDescriptionOff}</option>
+                </select>
+              </label>
             </div>
             <p className="muted" style={{ marginTop: 0 }}>
               {t.settings.trackShopCashHint}
+            </p>
+            <p className="muted" style={{ marginTop: 0 }}>
+              {t.settings.autoDescriptionHint}
             </p>
 
             <form

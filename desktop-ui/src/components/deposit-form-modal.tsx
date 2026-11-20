@@ -19,6 +19,7 @@ import {
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { MovementFxAmountFields } from "@desktop/components/movement-fx-amount-fields";
 import { useAuth } from "@desktop/auth";
+import { useAutoDescription } from "@desktop/auto-description";
 import { useLocale, useT } from "@desktop/i18n";
 import {
   endSubmit,
@@ -47,6 +48,7 @@ import { SuccessModal } from "@desktop/ui/success-modal";
 import { newInternalRef } from "@desktop/lib/tx-ref";
 import {
   parseAmountNumber,
+  parseSignedAmountNumber,
   parsePositiveAmount,
 } from "@desktop/lib/western-digits";
 
@@ -97,6 +99,7 @@ export function DepositFormModal({
   const t = useT();
   const { locale } = useLocale();
   const { session } = useAuth();
+  const { autoDescriptionEnabled } = useAutoDescription();
   const searchWrapRef = useRef<HTMLLabelElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
@@ -316,11 +319,11 @@ export function DepositFormModal({
   }, [open, form.customerId]);
 
   useEffect(() => {
-    if (!open || descriptionDirty) return;
+    if (!open || descriptionDirty || !autoDescriptionEnabled) return;
     const actedBy =
       form.payerType === "other" ? form.payerName.trim() || null : null;
     const balRaw = balanceByCurrency[form.currencyCode.trim().toUpperCase()];
-    const balNum = balRaw != null ? parseAmountNumber(balRaw) : NaN;
+    const balNum = balRaw != null ? parseSignedAmountNumber(balRaw) : NaN;
     const isDebtRepayment = Number.isFinite(balNum) && balNum < 0;
     const next = buildDepositDescription(t.desk, {
       customerName: form.customerLabel,
@@ -338,6 +341,7 @@ export function DepositFormModal({
   }, [
     open,
     descriptionDirty,
+    autoDescriptionEnabled,
     form.amount,
     form.currencyCode,
     form.cashAmount,
@@ -472,6 +476,22 @@ export function DepositFormModal({
     setSaving(true);
     setError(null);
     try {
+      const actedBy =
+        form.payerType === "other" ? form.payerName.trim() || null : null;
+      const balRaw = balanceByCurrency[form.currencyCode.trim().toUpperCase()];
+      const balNum = balRaw != null ? parseSignedAmountNumber(balRaw) : NaN;
+      const description =
+        form.description.trim() ||
+        buildDepositDescription(t.desk, {
+          customerName: form.customerLabel,
+          amount: form.amount,
+          currency: form.currencyCode,
+          cashAmount: form.cashAmount,
+          cashCurrency: form.cashCurrencyCode,
+          actedByName: actedBy,
+          isDebtRepayment: Number.isFinite(balNum) && balNum < 0,
+          locale,
+        });
       const result = await customerAddMoney({
         customerId: form.customerId,
         currencyCode: form.currencyCode,
@@ -488,9 +508,8 @@ export function DepositFormModal({
         reference: replaceId
           ? form.reference.trim() || undefined
           : newInternalRef("DEP"),
-        description: form.description.trim() || undefined,
-        actedByName:
-          form.payerType === "other" ? form.payerName.trim() || undefined : undefined,
+        description,
+        actedByName: actedBy || undefined,
         notes: appendEmployeeLine(
           undefined,
           employeeName,
