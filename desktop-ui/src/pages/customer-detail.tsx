@@ -324,7 +324,7 @@ export function CustomerDetailPage() {
   const [ledgerDateFrom, setLedgerDateFrom] = useState("");
   const [ledgerDateTo, setLedgerDateTo] = useState("");
   const [ledgerType, setLedgerType] = useState<LedgerTypeFilter>("ALL");
-  const [ledgerCurrency, setLedgerCurrency] = useState("ALL");
+  const [ledgerCurrency, setLedgerCurrency] = useState(DEFAULT_CURRENCY_CODE);
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [printBusy, setPrintBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -561,6 +561,14 @@ export function CustomerDetailPage() {
       if (currentId.current !== id) return;
       setCustomer(c);
       setBalances(bals);
+      // Default to Afghani when opening a customer — don't override on soft refresh.
+      if (!soft) {
+        const afghani = bals.find((b) => {
+          const code = b.currencyCode.trim().toUpperCase();
+          return code === "AFN" || code === "AF";
+        });
+        setLedgerCurrency(afghani?.currencyCode ?? DEFAULT_CURRENCY_CODE);
+      }
       setError(null);
     } catch (err) {
       setError(errorMessage(err, t.errors.loadCustomerHistory));
@@ -575,7 +583,7 @@ export function CustomerDetailPage() {
     setLedgerDateFrom("");
     setLedgerDateTo("");
     setLedgerType("ALL");
-    setLedgerCurrency("ALL");
+    setLedgerCurrency(DEFAULT_CURRENCY_CODE);
     setDraftOpen(false);
     setDepositOpen(false);
   }, [id]);
