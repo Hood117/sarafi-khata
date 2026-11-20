@@ -1032,7 +1032,7 @@ fn build_timeline(
     "WHEN t.type IN ('TRADE_BUY','TRADE_SELL') THEN '/trading'"
   };
 
-  let chrono = crate::ledger::TX_CHRONO_ASC;
+  let chrono = crate::ledger::DAYBOOK_TX_CHRONO_ASC;
   let sql = format!(
     r#"SELECT t.id, t.valueDate, t.reference, IFNULL(t.displayRef,''), t.type, t.status, c.fullName, u.fullName,
               (SELECT cur.code FROM LedgerEntry le
@@ -1633,15 +1633,18 @@ fn journal_shop_cash_opening(
   Ok(map)
 }
 
-/// Shop-cash nets before the first transaction on this page within [date_from, date_to].
+/// Shop-cash nets for transactions that appear before this page in daybook order.
 fn journal_shop_cash_prefix(
   conn: &Connection,
   date_from: &str,
   date_to: &str,
-  first_created_at: &str,
-  first_tx_id: &str,
+  page_offset: i64,
 ) -> Result<std::collections::HashMap<String, f64>, AppError> {
   let mut map = std::collections::HashMap::new();
+  if page_offset <= 0 {
+    return Ok(map);
+  }
+  let chrono_t2 = crate::ledger::DAYBOOK_TX_CHRONO_ASC.replace("t.", "t2.");
   let sql = format!(
     r#"SELECT c.code,
               COALESCE(SUM(CASE WHEN le.direction='DEBIT' THEN CAST(le.amount AS REAL)
@@ -1652,13 +1655,18 @@ fn journal_shop_cash_prefix(
        INNER JOIN Currency c ON c.id = le.currencyId AND c.deletedAt IS NULL
        WHERE w.deletedAt IS NULL AND w.isActive = 1
          AND {JOURNAL_SHOP_CASH_WALLETS}
-         AND t.valueDate >= ?1 AND t.valueDate < date(?2, '+1 day')
-         AND (t.createdAt < ?3 OR (t.createdAt = ?3 AND t.id < ?4))
+         AND t.id IN (
+           SELECT t2.id FROM "Transaction" t2
+           WHERE t2.deletedAt IS NULL
+             AND t2.valueDate >= ?1 AND t2.valueDate < date(?2, '+1 day')
+           ORDER BY {chrono_t2}
+           LIMIT ?3
+         )
        GROUP BY c.code"#
   );
   let mut stmt = conn.prepare(&sql)?;
   for row in stmt.query_map(
-    rusqlite::params![date_from, date_to, first_created_at, first_tx_id],
+    rusqlite::params![date_from, date_to, page_offset],
     |row| Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?)),
   )? {
     let (code, net) = row?;
@@ -1939,7 +1947,7 @@ pub fn list_daybook_journal(
   }
   offset = (page - 1) * page_size;
 
-  let chrono = crate::ledger::TX_CHRONO_ASC;
+  let chrono = crate::ledger::DAYBOOK_TX_CHRONO_ASC;
   let tx_sql = format!(
     r#"SELECT t.id, t.reference, IFNULL(t.displayRef,''), t.type, t.valueDate, t.createdAt,
               COALESCE(t.description, ''), COALESCE(t.customerId, '')
@@ -2133,11 +2141,11 @@ pub fn list_daybook_journal(
   let parties_by_tx = load_tx_parties(&conn, &tx_ids)?;
 
   // Collapse to one primary party per transaction (one row per currency on that party).
-  // Preserve posting order from `txs` (createdAt, id). Multi-currency rows from the same
-  // transaction stay together; currency code is only a tertiary display order within that tx.
-  // Tuple: (created_at, tx_id, currency, primary_wallet_id, line)
-  let mut pending: Vec<(String, String, String, String, DaybookJournalLine)> = Vec::new();
-  for meta in &txs {
+  // Preserve daybook order from `txs` (valueDate, opening-first, displaySeq).
+  // Multi-currency rows from the same transaction stay together.
+  // Tuple: (tx_order_idx, tx_id, currency, primary_wallet_id, line)
+  let mut pending: Vec<(usize, String, String, String, DaybookJournalLine)> = Vec::new();
+  for (tx_ord, meta) in txs.iter().enumerate() {
     let Some(group) = lines_by_tx.get(&meta.id) else {
       continue;
     };
@@ -2171,7 +2179,7 @@ pub fn list_daybook_journal(
 
     for (_ccy, (debit, credit, sample)) in by_ccy {
       pending.push((
-        meta.created_at.clone(),
+        tx_ord,
         meta.id.clone(),
         sample.currency_code.clone(),
         primary_wallet.clone(),
@@ -2204,7 +2212,7 @@ pub fn list_daybook_journal(
     }
   }
 
-  // Deterministic posting order: createdAt, then transaction id, then currency within a tx.
+  // Same order as the page query: business day → opening first → posting seq.
   pending.sort_by(|a, b| {
     a.0.cmp(&b.0)
       .then_with(|| a.1.cmp(&b.1))
@@ -2214,12 +2222,9 @@ pub fn list_daybook_journal(
   // Running Main Vault / shop cash per currency (not the customer/account wallet).
   let mut running = journal_shop_cash_opening(&conn, &date_from)?;
   if offset > 0 {
-    if let Some(first) = txs.first() {
-      let prefix =
-        journal_shop_cash_prefix(&conn, &date_from, &date_to, &first.created_at, &first.id)?;
-      for (code, net) in prefix {
-        *running.entry(code).or_insert(0.0) += net;
-      }
+    let prefix = journal_shop_cash_prefix(&conn, &date_from, &date_to, offset)?;
+    for (code, net) in prefix {
+      *running.entry(code).or_insert(0.0) += net;
     }
   }
   let tx_cash_nets = journal_shop_cash_tx_nets(&conn, &tx_ids)?;

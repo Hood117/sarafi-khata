@@ -17,6 +17,19 @@ pub const TX_CHRONO_ASC: &str =
 pub const TX_CHRONO_DESC: &str =
   "t.displaySeq IS NULL, t.displaySeq DESC, t.createdAt DESC, t.rowid DESC";
 
+/// Daybook / journal order: business day first, opening balances at the top of
+/// that day, then stable posting sequence. Backdated openings must not appear
+/// as the "latest" row just because they were entered today.
+pub const DAYBOOK_TX_CHRONO_ASC: &str = concat!(
+  "substr(t.valueDate, 1, 10) ASC, ",
+  "CASE ",
+  "WHEN UPPER(t.type) = 'OPENING' THEN 0 ",
+  "WHEN UPPER(IFNULL(t.reference, '')) LIKE 'OB-%' THEN 0 ",
+  "WHEN UPPER(IFNULL(t.reference, '')) LIKE 'OPEN-WALLET%' THEN 0 ",
+  "ELSE 1 END ASC, ",
+  "t.displaySeq IS NULL, t.displaySeq ASC, t.createdAt ASC, t.rowid ASC",
+);
+
 /// Hawala lists joined as `HawalaTransfer h LEFT JOIN "Transaction" t`.
 pub const HAWALA_CHRONO_ASC: &str =
   "t.displaySeq IS NULL, t.displaySeq ASC, h.createdAt ASC, h.rowid ASC";

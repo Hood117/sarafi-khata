@@ -367,6 +367,20 @@ fn ledger_business_day(value_date: &str) -> &str {
   }
 }
 
+/// Opening balances sort before other rows on the same business day.
+fn ledger_opening_sort_rank(tx_type: &str, reference: &str) -> u8 {
+  let t = tx_type.trim().to_ascii_uppercase();
+  if t == "OPENING" {
+    return 0;
+  }
+  let r = reference.trim().to_ascii_uppercase();
+  if r.starts_with("OB-") || r.starts_with("OPEN-WALLET") {
+    0
+  } else {
+    1
+  }
+}
+
 fn customer_ledger_row_matches_search(
   q: &str,
   description: Option<&str>,
@@ -419,7 +433,7 @@ pub fn list_customer_ledger(
     return Err(AppError::NotFound("Customer not found.".into()));
   }
 
-  let mut date_from = input
+  let date_from = input
     .date_from
     .as_deref()
     .map(str::trim)
@@ -431,12 +445,8 @@ pub fn list_customer_ledger(
     .map(str::trim)
     .filter(|s| s.len() >= 10)
     .map(|s| s[..10].to_string());
-  // Bound unbounded history so million-row ledgers stay responsive.
-  if date_from.is_none() {
-    let today = chrono::Local::now().date_naive();
-    let from = today - chrono::Duration::days(400);
-    date_from = Some(from.format("%Y-%m-%d").to_string());
-  }
+  // No silent dateFrom clamp: empty dates = full customer history (Daybook parity).
+  // Explicit from/to and type/currency filters still apply when set.
   let type_filter = input
     .tx_type
     .as_deref()
@@ -683,12 +693,14 @@ pub fn list_customer_ledger(
   collected.sort_by(|a, b| {
     (
       ledger_business_day(&a.value_date),
+      ledger_opening_sort_rank(&a.tx_type, &a.reference),
       a.created_at.as_str(),
       a.id.as_str(),
       a.currency_code.as_str(),
     )
       .cmp(&(
         ledger_business_day(&b.value_date),
+        ledger_opening_sort_rank(&b.tx_type, &b.reference),
         b.created_at.as_str(),
         b.id.as_str(),
         b.currency_code.as_str(),
