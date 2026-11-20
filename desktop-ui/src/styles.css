@@ -5694,16 +5694,18 @@ button.btn-action--previous {
 
 .btn.btn-action--cancel,
 button.btn-action--cancel {
-  background: #eef1f4;
-  color: #334155;
-  border-color: color-mix(in srgb, #64748b 22%, transparent);
-  box-shadow: none;
+  background: linear-gradient(145deg, #64748b 0%, #475569 100%);
+  color: #fff;
+  border-color: color-mix(in srgb, #94a3b8 45%, white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 18px -12px rgba(71, 85, 105, 0.7);
 }
 
 .btn.btn-action--cancel:hover:not(:disabled),
 button.btn-action--cancel:hover:not(:disabled) {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: linear-gradient(145deg, #738297 0%, #556274 100%);
+  color: #fff;
   filter: none;
 }
 
@@ -6473,6 +6475,12 @@ button.daybook-wa-icon-btn .daybook-wa-icon,
   line-height: 1.5;
   color: rgba(18, 36, 28, 0.92);
   white-space: pre-line;
+}
+
+.confirm-modal-btn {
+  min-height: 2.05rem;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.88rem;
 }
 
 .btn.btn-action--danger,

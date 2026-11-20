@@ -142,7 +142,7 @@ function ConfirmDialogView({
           <button
             ref={okRef}
             type="button"
-            className="btn btn-action btn-action--ok"
+            className="btn btn-action btn-action--ok confirm-modal-btn"
             data-desk-action="ok"
             onClick={onAlertOk}
           >
@@ -170,7 +170,7 @@ function ConfirmDialogView({
       <div className="modal-actions">
         <button
           type="button"
-          className="btn btn-action btn-action--cancel"
+          className="btn btn-action btn-action--cancel confirm-modal-btn"
           onClick={onCancel}
         >
           <span>{pending.cancelLabel}</span>
@@ -178,11 +178,11 @@ function ConfirmDialogView({
         <button
           ref={confirmRef}
           type="button"
-          className={confirmBtnClass}
+          className={`${confirmBtnClass} confirm-modal-btn`}
           data-desk-action="ok"
           onClick={onConfirm}
         >
-          <Check className="nav-icon" size={18} />
+          <Check className="nav-icon" size={16} />
           <span>{pending.confirmLabel}</span>
         </button>
       </div>
