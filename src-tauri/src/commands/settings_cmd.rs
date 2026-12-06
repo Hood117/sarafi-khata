@@ -1,4 +1,5 @@
-//! App settings — locale, business name, UI text prefs, cash tracking, and auto description.
+//! App settings — locale, business name, UI text prefs, cash tracking, auto description,
+//! and exchange amount rounding.
 
 use chrono::Utc;
 use rusqlite::OptionalExtension;
@@ -9,8 +10,9 @@ use uuid::Uuid;
 use crate::commands::authorize::{require_auth, require_settings};
 use crate::error::AppError;
 use crate::ledger::{
-  is_auto_description_enabled, is_cash_tracking_enabled, normalize_auto_description,
-  normalize_cash_tracking, AUTO_DESCRIPTION_KEY, CASH_TRACKING_KEY,
+  is_auto_description_enabled, is_cash_tracking_enabled, is_exchange_rounding_enabled,
+  normalize_auto_description, normalize_cash_tracking, normalize_exchange_rounding,
+  AUTO_DESCRIPTION_KEY, CASH_TRACKING_KEY, EXCHANGE_ROUNDING_KEY,
 };
 use crate::state::AppState;
 
@@ -368,5 +370,44 @@ pub fn set_auto_description(
   upsert_setting(&conn, AUTO_DESCRIPTION_KEY, value)?;
   Ok(AutoDescriptionSetting {
     auto_description: value.into(),
+  })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExchangeRoundingSetting {
+  /// `"on"` | `"off"` — default off when unset.
+  pub exchange_rounding: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetExchangeRoundingInput {
+  pub exchange_rounding: String,
+}
+
+#[tauri::command]
+pub fn get_exchange_rounding(
+  state: State<'_, AppState>,
+) -> Result<ExchangeRoundingSetting, AppError> {
+  let conn = state.db.lock();
+  let _actor = require_auth(&state, &conn)?;
+  let enabled = is_exchange_rounding_enabled(&conn)?;
+  Ok(ExchangeRoundingSetting {
+    exchange_rounding: if enabled { "on".into() } else { "off".into() },
+  })
+}
+
+#[tauri::command]
+pub fn set_exchange_rounding(
+  state: State<'_, AppState>,
+  input: SetExchangeRoundingInput,
+) -> Result<ExchangeRoundingSetting, AppError> {
+  let value = normalize_exchange_rounding(&input.exchange_rounding)?;
+  let conn = state.db.lock();
+  let _actor = require_settings(&state, &conn)?;
+  upsert_setting(&conn, EXCHANGE_ROUNDING_KEY, value)?;
+  Ok(ExchangeRoundingSetting {
+    exchange_rounding: value.into(),
   })
 }

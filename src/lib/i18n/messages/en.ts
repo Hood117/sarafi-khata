@@ -1616,6 +1616,11 @@ Your current data was not changed.`,
       "On: forms fill descriptions automatically (deposit, withdraw, opening balance, debt repayment, etc.). Off: leave the field empty or type your own — even a dot or dash is kept; empty still uses the system wording.",
     autoDescriptionOn: "On",
     autoDescriptionOff: "Off",
+    exchangeRounding: "Round exchange amounts",
+    exchangeRoundingHint:
+      "On: auto-calculated exchange amounts become whole numbers (below 0.5 drop the fraction; 0.5 or higher go up — e.g. 568.4 → 568, 568.68 → 569). Off: keep the exact calculated amount. Manual edits are never changed.",
+    exchangeRoundingOn: "On",
+    exchangeRoundingOff: "Off",
     keyboardShortcuts: "Keyboard shortcuts",
     keyboardShortcutsHint:
       "These shortcuts work across the desk. If an action is not available, the shortcut does nothing.",

@@ -23,6 +23,7 @@ import {
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { useAuth } from "@desktop/auth";
 import { useAutoDescription } from "@desktop/auto-description";
+import { useExchangeRounding } from "@desktop/exchange-rounding";
 import { useLocale, useT } from "@desktop/i18n";
 import { localizedCurrencyName } from "@desktop/lib/currency-labels";
 import {
@@ -73,6 +74,16 @@ function formatAmount(n: number, places = 6): string {
   return fixed.replace(/\.?0+$/, "") || "0";
 }
 
+/** Half-up whole number: below 0.5 drop fraction; 0.5+ next whole (568.4→568, 568.68→569). */
+function roundExchangeAmount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return String(Math.round(n));
+}
+
+function formatCalculatedAmount(n: number, roundWhole: boolean): string {
+  return roundWhole ? roundExchangeAmount(n) : formatAmount(n);
+}
+
 /**
  * Convert buy → sell using quoted rate "1 base = rate quote".
  * - base = buy  → sell = buy × rate
@@ -118,6 +129,7 @@ export function ExchangeFormModal({
   const { locale } = useLocale();
   const { session } = useAuth();
   const { autoDescriptionEnabled } = useAutoDescription();
+  const { exchangeRoundingEnabled } = useExchangeRounding();
   const amountRef = useRef<HTMLInputElement>(null);
   const searchWrapRef = useRef<HTMLLabelElement>(null);
   const submittingRef = useRef(false);
@@ -375,7 +387,8 @@ export function ExchangeFormModal({
       if (sellN == null) return;
       const next = sellToBuy(sellN, rateN, form.rateBase);
       if (next == null) return;
-      const formatted = formatAmount(next);
+      const formatted = formatCalculatedAmount(next, exchangeRoundingEnabled);
+      if (!formatted) return;
       setForm((prev) =>
         prev.buyAmount === formatted ? prev : { ...prev, buyAmount: formatted },
       );
@@ -390,7 +403,8 @@ export function ExchangeFormModal({
       if (buyN == null) return;
       const next = buyToSell(buyN, rateN, form.rateBase);
       if (next == null) return;
-      const formatted = formatAmount(next);
+      const formatted = formatCalculatedAmount(next, exchangeRoundingEnabled);
+      if (!formatted) return;
       setForm((prev) =>
         prev.sellAmount === formatted ? prev : { ...prev, sellAmount: formatted },
       );
@@ -402,6 +416,7 @@ export function ExchangeFormModal({
     form.rateBase,
     form.dealSide,
     lastEdited,
+    exchangeRoundingEnabled,
   ]);
 
   function softClose() {

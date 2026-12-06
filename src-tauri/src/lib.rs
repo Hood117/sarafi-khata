@@ -515,6 +515,8 @@ pub fn run() {
       commands::set_cash_tracking,
       commands::get_auto_description,
       commands::set_auto_description,
+      commands::get_exchange_rounding,
+      commands::set_exchange_rounding,
       commands::get_ui_text_prefs,
       commands::set_ui_text_prefs,
       commands::get_owner_capital_snapshot,

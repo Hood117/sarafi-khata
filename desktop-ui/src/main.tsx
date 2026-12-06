@@ -4,6 +4,7 @@ import { HashRouter } from "react-router-dom";
 import { App } from "@desktop/App";
 import { AuthProvider } from "@desktop/auth";
 import { AutoDescriptionProvider } from "@desktop/auto-description";
+import { ExchangeRoundingProvider } from "@desktop/exchange-rounding";
 import { CashTrackingProvider } from "@desktop/cash-tracking";
 import { DesktopLocaleProvider } from "@desktop/i18n";
 import { logAppError } from "@desktop/lib/app-error";
@@ -57,11 +58,13 @@ createRoot(root).render(
         <AuthProvider>
           <CashTrackingProvider>
             <AutoDescriptionProvider>
-              <ConfirmDialogProvider>
-                <AppErrorBoundary>
-                  <App />
-                </AppErrorBoundary>
-              </ConfirmDialogProvider>
+              <ExchangeRoundingProvider>
+                <ConfirmDialogProvider>
+                  <AppErrorBoundary>
+                    <App />
+                  </AppErrorBoundary>
+                </ConfirmDialogProvider>
+              </ExchangeRoundingProvider>
             </AutoDescriptionProvider>
           </CashTrackingProvider>
         </AuthProvider>

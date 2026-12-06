@@ -122,6 +122,8 @@ commands.allow = [
   "set_cash_tracking",
   "get_auto_description",
   "set_auto_description",
+  "get_exchange_rounding",
+  "set_exchange_rounding",
   "get_owner_capital_snapshot",
   "post_owner_capital_move",
   "list_owner_capital_events",

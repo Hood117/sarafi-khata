@@ -1551,6 +1551,10 @@ export type Dictionary = {
     autoDescriptionHint: string;
     autoDescriptionOn: string;
     autoDescriptionOff: string;
+    exchangeRounding: string;
+    exchangeRoundingHint: string;
+    exchangeRoundingOn: string;
+    exchangeRoundingOff: string;
     keyboardShortcuts: string;
     keyboardShortcutsHint: string;
     shortcutOk: string;

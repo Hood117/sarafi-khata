@@ -1826,6 +1826,21 @@ export function setAutoDescription(autoDescription: "on" | "off") {
   });
 }
 
+export type ExchangeRoundingSetting = {
+  /** `"on"` | `"off"` — default off when unset. */
+  exchangeRounding: string;
+};
+
+export function getExchangeRounding() {
+  return invoke<ExchangeRoundingSetting>("get_exchange_rounding");
+}
+
+export function setExchangeRounding(exchangeRounding: "on" | "off") {
+  return invoke<ExchangeRoundingSetting>("set_exchange_rounding", {
+    input: { exchangeRounding },
+  });
+}
+
 export type UiTextPrefs = {
   fontSize: string;
   fontFamily: string;

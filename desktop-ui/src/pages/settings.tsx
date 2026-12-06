@@ -14,6 +14,7 @@ import {
   getAutoDescription,
   getBusinessName,
   getCashTracking,
+  getExchangeRounding,
   listCurrenciesPage,
   listDbBackups,
   listDeskScreens,
@@ -57,6 +58,7 @@ import {
 import { useAuth } from "@desktop/auth";
 import { useAutoDescription } from "@desktop/auto-description";
 import { useCashTracking } from "@desktop/cash-tracking";
+import { useExchangeRounding } from "@desktop/exchange-rounding";
 import { useLocale, useT } from "@desktop/i18n";
 import { canAccessScreen, isAdminRole, isSystemAdminUsername } from "@desktop/lib/permissions";
 import { useDeskAction } from "@desktop/lib/use-desk-action";
@@ -202,12 +204,19 @@ export function SettingsPage() {
     setAutoDescriptionEnabled,
     refresh: refreshAutoDescription,
   } = useAutoDescription();
+  const {
+    exchangeRoundingEnabled,
+    setExchangeRoundingEnabled,
+    refresh: refreshExchangeRounding,
+  } = useExchangeRounding();
   const [businessNameDraft, setBusinessNameDraft] = useState("");
   const [businessNameBusy, setBusinessNameBusy] = useState(false);
   const [cashTrackingDraft, setCashTrackingDraft] = useState<"on" | "off">("on");
   const [cashTrackingBusy, setCashTrackingBusy] = useState(false);
   const [autoDescriptionDraft, setAutoDescriptionDraft] = useState<"on" | "off">("on");
   const [autoDescriptionBusy, setAutoDescriptionBusy] = useState(false);
+  const [exchangeRoundingDraft, setExchangeRoundingDraft] = useState<"on" | "off">("off");
+  const [exchangeRoundingBusy, setExchangeRoundingBusy] = useState(false);
   const [backups, setBackups] = useState<BackupListItem[]>([]);
   const [currencies, setCurrencies] = useState<CurrencyListItem[]>([]);
   const [currenciesTotal, setCurrenciesTotal] = useState(0);
@@ -362,6 +371,9 @@ export function SettingsPage() {
     void getAutoDescription()
       .then((row) => setAutoDescriptionDraft(row.autoDescription === "off" ? "off" : "on"))
       .catch(() => undefined);
+    void getExchangeRounding()
+      .then((row) => setExchangeRoundingDraft(row.exchangeRounding === "on" ? "on" : "off"))
+      .catch(() => undefined);
   }, [tab, refreshCurrencies, refreshUsers, refreshBackups]);
 
   useDeskAction("refresh", refreshActiveTab);
@@ -376,6 +388,9 @@ export function SettingsPage() {
     void getAutoDescription()
       .then((row) => setAutoDescriptionDraft(row.autoDescription === "off" ? "off" : "on"))
       .catch(() => undefined);
+    void getExchangeRounding()
+      .then((row) => setExchangeRoundingDraft(row.exchangeRounding === "on" ? "on" : "off"))
+      .catch(() => undefined);
     refreshBackups();
     refreshCurrencies();
     refreshUsers();
@@ -388,6 +403,10 @@ export function SettingsPage() {
   useEffect(() => {
     setAutoDescriptionDraft(autoDescriptionEnabled ? "on" : "off");
   }, [autoDescriptionEnabled]);
+
+  useEffect(() => {
+    setExchangeRoundingDraft(exchangeRoundingEnabled ? "on" : "off");
+  }, [exchangeRoundingEnabled]);
 
   async function handleSaveBusinessName() {
     setBusinessNameBusy(true);
@@ -432,6 +451,22 @@ export function SettingsPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setAutoDescriptionBusy(false);
+    }
+  }
+
+  async function handleExchangeRoundingChange(next: "on" | "off") {
+    if (next === exchangeRoundingDraft) return;
+    setExchangeRoundingBusy(true);
+    setError(null);
+    try {
+      await setExchangeRoundingEnabled(next === "on");
+      setExchangeRoundingDraft(next);
+      await refreshExchangeRounding();
+      showSuccess(t.common.success);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setExchangeRoundingBusy(false);
     }
   }
 
@@ -934,11 +969,31 @@ export function SettingsPage() {
                 </select>
               </label>
             </div>
+            <div className="settings-general-prefs" role="group" aria-label={t.settings.exchangeRounding}>
+              <label className="settings-general-field">
+                <span>{t.settings.exchangeRounding}</span>
+                <select
+                  className="settings-general-select"
+                  value={exchangeRoundingDraft}
+                  disabled={exchangeRoundingBusy}
+                  title={t.settings.exchangeRoundingHint}
+                  onChange={(e) =>
+                    void handleExchangeRoundingChange(e.target.value === "on" ? "on" : "off")
+                  }
+                >
+                  <option value="on">{t.settings.exchangeRoundingOn}</option>
+                  <option value="off">{t.settings.exchangeRoundingOff}</option>
+                </select>
+              </label>
+            </div>
             <p className="muted" style={{ marginTop: 0 }}>
               {t.settings.trackShopCashHint}
             </p>
             <p className="muted" style={{ marginTop: 0 }}>
               {t.settings.autoDescriptionHint}
+            </p>
+            <p className="muted" style={{ marginTop: 0 }}>
+              {t.settings.exchangeRoundingHint}
             </p>
 
             <form
