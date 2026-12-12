@@ -35,7 +35,7 @@ import {
   handleDeskFormKeyDown,
   handleDeskSearchEnter,
 } from "@desktop/lib/form-keyboard";
-import { buildHawalaDescription } from "@desktop/lib/movement-description";
+import { buildHawalaDescriptions } from "@desktop/lib/movement-description";
 import { hawalaNumberRef } from "@desktop/lib/tx-ref";
 import { requirePositiveAmount } from "@desktop/lib/validation/amount";
 import { validatePhone } from "@desktop/lib/validation/phone";
@@ -678,12 +678,13 @@ export function HawalaFormModal({
       const receiverDisplay = isSend
         ? otherName || partnerName || "—"
         : localName || "—";
-      const description = buildHawalaDescription(t.hawala, {
+      const viaAccount = isSend ? partnerName || null : null;
+      const descriptions = buildHawalaDescriptions(t.hawala, {
         senderName: senderDisplay,
         receiverName: receiverDisplay,
         amount: amountMajor,
         currency: form.sendCurrency,
-        viaAccount: isSend ? partnerName || null : null,
+        viaAccount,
         locale,
       });
       const payload = {
@@ -711,7 +712,11 @@ export function HawalaFormModal({
             : localName
           : form.otherPartyName.trim() || null,
         receiverPhone: !isSend ? localPhone : null,
-        description,
+        description: descriptions.daybook,
+        senderLedgerDescription: isSend ? descriptions.senderLedger : null,
+        destinationLedgerDescription: isSend
+          ? descriptions.destinationLedger
+          : null,
         notes: appendEmployeeLine(
           form.notes.trim() || undefined,
           employeeName,

@@ -563,6 +563,60 @@ pub fn get_customer_balances(
   Ok(rows)
 }
 
+/// Currencies with ~0 balance that still have ledger history (zero kata).
+#[tauri::command]
+pub fn get_customer_zero_balances(
+  state: State<'_, AppState>,
+  customer_id: String,
+) -> Result<Vec<CustomerBalanceRow>, AppError> {
+  let customer_id = customer_id.trim().to_string();
+  if customer_id.is_empty() {
+    return Err(AppError::Validation("Customer id is required.".into()));
+  }
+  let conn = state.db.lock();
+  let _actor = require_screen(&state, &conn, "customers")?;
+  let exists: bool = conn.query_row(
+    "SELECT EXISTS(SELECT 1 FROM Customer WHERE id = ?1)",
+    [&customer_id],
+    |row| row.get(0),
+  )?;
+  if !exists {
+    return Err(AppError::NotFound("Customer not found.".into()));
+  }
+
+  let mut stmt = conn.prepare(
+    r#"SELECT c.code, c.symbol,
+              COALESCE((
+                SELECT b.balance FROM WalletCurrencyBalance b
+                WHERE b.walletId = w.id AND b.currencyId = c.id
+              ), 0) AS bal
+       FROM Wallet w
+       INNER JOIN LedgerEntry le ON le.walletId = w.id
+       INNER JOIN Currency c ON c.id = le.currencyId AND c.deletedAt IS NULL
+       INNER JOIN "Transaction" t ON t.id = le.transactionId AND t.deletedAt IS NULL
+       WHERE w.customerId = ?1 AND w.type = 'CUSTOMER' AND w.deletedAt IS NULL
+       GROUP BY w.id, c.id, c.code, c.symbol
+       HAVING ABS(COALESCE((
+                SELECT b.balance FROM WalletCurrencyBalance b
+                WHERE b.walletId = w.id AND b.currencyId = c.id
+              ), 0)) <= 1e-9
+       ORDER BY c.code"#,
+  )?;
+  let rows = stmt
+    .query_map([&customer_id], |row| {
+      let code: String = row.get(0)?;
+      let symbol: Option<String> = row.get(1)?;
+      let bal: f64 = row.get(2)?;
+      Ok(CustomerBalanceRow {
+        currency_code: code,
+        currency_symbol: symbol,
+        balance_display: format_balance_display(bal),
+      })
+    })?
+    .collect::<Result<Vec<_>, _>>()?;
+  Ok(rows)
+}
+
 fn format_balance_display(bal: f64) -> String {
   if (bal - bal.round()).abs() < 1e-9 {
     format!("{}", bal.round() as i64)

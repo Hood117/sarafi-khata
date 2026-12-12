@@ -22,6 +22,17 @@ export type HawalaDescT = {
   descVia: string;
   descFrom: string;
   descSimple: string;
+  descDestAccount: string;
+  descSenderCustomer: string;
+};
+
+export type HawalaDescriptions = {
+  /** Daybook / main transaction description. */
+  daybook: string;
+  /** Sender customer ledger line (بنام), when via account is known. */
+  senderLedger: string | null;
+  /** Destination / receiving account ledger line (جمع), when via account is known. */
+  destinationLedger: string | null;
 };
 
 function fill(
@@ -199,6 +210,108 @@ export function buildTransferDescription(
   });
 }
 
+export function buildHawalaDescriptions(
+  t: HawalaDescT,
+  opts: {
+    senderName: string;
+    receiverName: string;
+    amount: string;
+    currency: string;
+    viaAccount?: string | null;
+    onBehalfOf?: string | null;
+    locale: AppLocale;
+  },
+): HawalaDescriptions {
+  const sender = opts.senderName.trim() || "—";
+  const receiver = opts.receiverName.trim() || "—";
+  const amount = opts.amount.trim() || "0";
+  const currency = moneyLabel(opts.currency, opts.locale);
+  const via = opts.viaAccount?.trim();
+  const from = opts.onBehalfOf?.trim();
+
+  let daybook: string;
+  if (via) {
+    daybook = fill(t.descVia, {
+      sender,
+      receiver,
+      amount,
+      currency,
+      account: via,
+    });
+  } else if (from) {
+    daybook = fill(t.descFrom, { sender, receiver, amount, currency, from });
+  } else {
+    daybook = fill(t.descSimple, { sender, receiver, amount, currency });
+  }
+
+  if (!via) {
+    return { daybook, senderLedger: null, destinationLedger: null };
+  }
+
+  const party = { account: via, sender, receiver, amount, currency };
+  return {
+    daybook,
+    senderLedger: fill(t.descSenderCustomer, party),
+    destinationLedger: fill(t.descDestAccount, party),
+  };
+}
+
+export type ExchangeDescT = {
+  autoDescription: string;
+  descCustomerBanam: string;
+  descCustomerJama: string;
+};
+
+export type ExchangeCustomerDescriptions = {
+  /** Currency the customer gave (بنام). */
+  gaveLedger: string;
+  /** Currency the customer received (جمع). */
+  receivedLedger: string;
+};
+
+/** Per-currency customer kata lines for an account exchange. */
+export function buildExchangeCustomerDescriptions(
+  t: ExchangeDescT,
+  opts: {
+    customerName: string;
+    /** Currency code the customer gives (shop buys). */
+    gaveCurrency: string;
+    /** Currency code the customer receives (shop sells). */
+    receivedCurrency: string;
+    buyAmount: string;
+    sellAmount: string;
+    rate: string;
+    highCurrency: string;
+    locale: AppLocale;
+  },
+): ExchangeCustomerDescriptions {
+  const name = opts.customerName.trim() || "—";
+  const rate = opts.rate.trim() || "—";
+  const highCode = opts.highCurrency.trim().toUpperCase();
+  const buyCode = opts.gaveCurrency.trim().toUpperCase();
+  const highAmount =
+    highCode && highCode === buyCode
+      ? opts.buyAmount.trim() || "0"
+      : opts.sellAmount.trim() || "0";
+  const gaveLabel = moneyLabel(opts.gaveCurrency, opts.locale);
+  const receivedLabel = moneyLabel(opts.receivedCurrency, opts.locale);
+  return {
+    gaveLedger: fill(t.descCustomerBanam, {
+      name,
+      otherCurrency: receivedLabel,
+      highAmount,
+      rate,
+    }),
+    receivedLedger: fill(t.descCustomerJama, {
+      name,
+      otherCurrency: gaveLabel,
+      highAmount,
+      rate,
+    }),
+  };
+}
+
+/** Daybook-only helper for callers that do not need party ledger texts. */
 export function buildHawalaDescription(
   t: HawalaDescT,
   opts: {
@@ -211,17 +324,5 @@ export function buildHawalaDescription(
     locale: AppLocale;
   },
 ): string {
-  const sender = opts.senderName.trim() || "—";
-  const receiver = opts.receiverName.trim() || "—";
-  const amount = opts.amount.trim() || "0";
-  const currency = moneyLabel(opts.currency, opts.locale);
-  const via = opts.viaAccount?.trim();
-  const from = opts.onBehalfOf?.trim();
-  if (via) {
-    return fill(t.descVia, { sender, receiver, amount, currency, account: via });
-  }
-  if (from) {
-    return fill(t.descFrom, { sender, receiver, amount, currency, from });
-  }
-  return fill(t.descSimple, { sender, receiver, amount, currency });
+  return buildHawalaDescriptions(t, opts).daybook;
 }

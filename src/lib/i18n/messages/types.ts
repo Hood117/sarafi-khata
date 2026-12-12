@@ -438,6 +438,11 @@ export type Dictionary = {
     addWalletMoney: string;
     noCurrencies: string;
     currentBalances: string;
+    /** Currency chips with zero balance that still have history. */
+    zeroKata: string;
+    /** Hint / empty state for zero-kata picker. */
+    zeroKataHint: string;
+    zeroKataEmpty: string;
     /** Positive balance — customer owns / Sarafi holds (جمع). */
     balanceJama: string;
     /** Negative balance — customer owes Sarafi (بنام). */
@@ -622,6 +627,16 @@ export type Dictionary = {
     sellWalkOut: string;
     exchangeRate: string;
     autoDescription: string;
+    /**
+     * Customer kata for currency given (بنام).
+     * "{name} withdrew for {otherCurrency}: {highAmount} × {rate} - (exchange)"
+     */
+    descCustomerBanam: string;
+    /**
+     * Customer kata for currency received (جمع).
+     * "{name} credited for {otherCurrency}: {highAmount} × {rate} (exchange)"
+     */
+    descCustomerJama: string;
     buyAmountLabel: string;
     sellAmountLabel: string;
     dealSideLabel: string;
@@ -804,6 +819,16 @@ export type Dictionary = {
     descFrom: string;
     /** "{sender} sent {amount} {currency} to {receiver}." */
     descSimple: string;
+    /**
+     * Destination / partner account ledger (جمع).
+     * "Credit from {sender} to {receiver} {amount} {currency}"
+     */
+    descDestAccount: string;
+    /**
+     * Sender customer ledger (بنام).
+     * "{sender} withdrew, to {receiver} {amount} {currency}"
+     */
+    descSenderCustomer: string;
     archivedOk: string;
     archivedSoftOk: string;
     restoredOk: string;

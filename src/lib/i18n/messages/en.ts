@@ -443,6 +443,9 @@ export const en: Dictionary = {
     addWalletMoney: "Add wallet money",
     noCurrencies: "No currencies configured",
     currentBalances: "Current balances",
+    zeroKata: "Zero kata",
+    zeroKataHint: "Currencies with 0 balance that still have history",
+    zeroKataEmpty: "No zero-balance currencies with history.",
     balanceJama: "Credit",
     balanceBanam: "Debit",
     customerHistory: "Customer history",
@@ -635,6 +638,10 @@ export const en: Dictionary = {
     exchangeRate: "Exchange rate",
     autoDescription:
       "Exchange of {buyAmount} {buyCurrency} to {sellAmount} {sellCurrency} at {rate} rate",
+    descCustomerBanam:
+      "{name} withdrew for {otherCurrency}: {highAmount} × {rate} - (exchange)",
+    descCustomerJama:
+      "{name} credited for {otherCurrency}: {highAmount} × {rate} (exchange)",
     buyAmountLabel: "Buy amount from customer",
     sellAmountLabel: "Sell amount to customer",
     dealSideLabel: "I want to",
@@ -818,6 +825,10 @@ export const en: Dictionary = {
     descFrom:
       "{sender} sent {amount} {currency} to {receiver} from {from}.",
     descSimple: "{sender} sent {amount} {currency} to {receiver}.",
+    descDestAccount:
+      "Credit from {sender} to {receiver} {amount} {currency}",
+    descSenderCustomer:
+      "{sender} withdrew, to {receiver} {amount} {currency}",
     archivedOk: "Hawala archived.",
     archivedSoftOk: "Hawala archived (soft-delete).",
     restoredOk: "Hawala restored.",

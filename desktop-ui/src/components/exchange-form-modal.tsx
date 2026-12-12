@@ -23,6 +23,7 @@ import {
 import { ModalFormActions } from "@desktop/components/modal-form-actions";
 import { useAuth } from "@desktop/auth";
 import { useAutoDescription } from "@desktop/auto-description";
+import { buildExchangeCustomerDescriptions } from "@desktop/lib/movement-description";
 import { useExchangeRounding } from "@desktop/exchange-rounding";
 import { useLocale, useT } from "@desktop/i18n";
 import { localizedCurrencyName } from "@desktop/lib/currency-labels";
@@ -706,6 +707,24 @@ export function ExchangeFormModal({
         walkInName = form.walkInName.trim();
       }
 
+      const partyName =
+        form.partyMode === "customer"
+          ? form.customerLabel.trim()
+          : walkInName?.trim() || "";
+      const customerLedger =
+        form.partyMode === "customer" && partyName
+          ? buildExchangeCustomerDescriptions(t.exchange, {
+              customerName: partyName,
+              gaveCurrency: form.buyCurrency,
+              receivedCurrency: form.sellCurrency,
+              buyAmount,
+              sellAmount,
+              rate,
+              highCurrency,
+              locale,
+            })
+          : null;
+
       const result = await exchangeFunds({
         reference: replaceId
           ? form.reference.trim() || newInternalRef("FX")
@@ -728,6 +747,8 @@ export function ExchangeFormModal({
           employeeName,
           t.employees.employee,
         ),
+        fromLedgerDescription: customerLedger?.gaveLedger ?? null,
+        toLedgerDescription: customerLedger?.receivedLedger ?? null,
         createdById: session.userId,
         replaceTransactionId: replaceId || undefined,
       });

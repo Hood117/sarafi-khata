@@ -14,6 +14,7 @@ import {
   getAppInfo,
   getCustomer,
   getCustomerBalances,
+  getCustomerZeroBalances,
   getHawala,
   getTransactionDetail,
   listCustomerLedger,
@@ -314,6 +315,8 @@ export function CustomerDetailPage() {
 
   const [customer, setCustomer] = useState<CustomerDetail | null>(null);
   const [balances, setBalances] = useState<CustomerBalanceRow[]>([]);
+  const [zeroBalances, setZeroBalances] = useState<CustomerBalanceRow[]>([]);
+  const [zeroKataOpen, setZeroKataOpen] = useState(false);
   const [history, setHistory] = useState<CustomerLedgerRow[]>([]);
   const [historyTotal, setHistoryTotal] = useState(0);
   const [historyPage, setHistoryPage] = useState(1);
@@ -554,13 +557,15 @@ export function CustomerDetailPage() {
     const soft = Boolean(opts?.soft);
     if (!soft) setBusy(true);
     try {
-      const [c, bals] = await Promise.all([
+      const [c, bals, zeros] = await Promise.all([
         getCustomer(id),
         getCustomerBalances(id),
+        getCustomerZeroBalances(id),
       ]);
       if (currentId.current !== id) return;
       setCustomer(c);
       setBalances(bals);
+      setZeroBalances(zeros);
       // Default to Afghani when opening a customer — don't override on soft refresh.
       if (!soft) {
         const afghani = bals.find((b) => {
@@ -568,6 +573,7 @@ export function CustomerDetailPage() {
           return code === "AFN" || code === "AF";
         });
         setLedgerCurrency(afghani?.currencyCode ?? DEFAULT_CURRENCY_CODE);
+        setZeroKataOpen(false);
       }
       setError(null);
     } catch (err) {
@@ -1007,7 +1013,10 @@ export function CustomerDetailPage() {
                       .join(" ")}
                     aria-selected={ledgerCurrency === "ALL"}
                     title={t.common.all}
-                    onClick={() => setLedgerCurrency("ALL")}
+                    onClick={() => {
+                      setZeroKataOpen(false);
+                      setLedgerCurrency("ALL");
+                    }}
                   >
                     <span className="customer-money-code">{t.common.all}</span>
                   </button>
@@ -1030,7 +1039,10 @@ export function CustomerDetailPage() {
                           .join(" ")}
                         aria-selected={ledgerCurrency === b.currencyCode}
                         title={`${b.balanceDisplay} ${b.currencyCode}`}
-                        onClick={() => setLedgerCurrency(b.currencyCode)}
+                        onClick={() => {
+                          setZeroKataOpen(false);
+                          setLedgerCurrency(b.currencyCode);
+                        }}
                       >
                         <CurrencyFlag
                           code={b.currencyCode}
@@ -1047,6 +1059,73 @@ export function CustomerDetailPage() {
                       </button>
                     ))
                   )}
+                  {zeroBalances.length > 0 ? (
+                    <div className="customer-zero-kata">
+                      <button
+                        type="button"
+                        role="tab"
+                        className={[
+                          "customer-money-cell customer-zero-kata-btn",
+                          zeroBalances.some((z) => z.currencyCode === ledgerCurrency)
+                            ? "is-selected"
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        aria-selected={zeroBalances.some(
+                          (z) => z.currencyCode === ledgerCurrency,
+                        )}
+                        aria-expanded={zeroKataOpen}
+                        title={t.customers.zeroKataHint}
+                        onClick={() => setZeroKataOpen((open) => !open)}
+                      >
+                        <span className="customer-money-code">
+                          {t.customers.zeroKata}
+                        </span>
+                      </button>
+                      {zeroKataOpen ? (
+                        <ul
+                          className="customer-zero-kata-menu"
+                          role="listbox"
+                          aria-label={t.customers.zeroKata}
+                        >
+                          {zeroBalances.map((b) => (
+                            <li key={b.currencyCode} role="option">
+                              <button
+                                type="button"
+                                className={[
+                                  "customer-zero-kata-item",
+                                  ledgerCurrency === b.currencyCode
+                                    ? "is-selected"
+                                    : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                                onClick={() => {
+                                  setLedgerCurrency(b.currencyCode);
+                                  setZeroKataOpen(false);
+                                }}
+                              >
+                                <CurrencyFlag
+                                  code={b.currencyCode}
+                                  className="cash-currency-flag"
+                                  size="sm"
+                                />
+                                <span>
+                                  {localizedCurrencyName(
+                                    b.currencyCode,
+                                    locale,
+                                    b.currencyCode,
+                                  )}
+                                </span>
+                                <span className="muted">0</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
                 {customer.isArchived ? null : (
                   <button
@@ -1168,7 +1247,10 @@ export function CustomerDetailPage() {
                       const footerBalances =
                         ledgerCurrency === "ALL"
                           ? balances
-                          : balances.filter(
+                          : [
+                              ...balances,
+                              ...zeroBalances,
+                            ].filter(
                               (b) =>
                                 b.currencyCode.toUpperCase() ===
                                 ledgerCurrency.toUpperCase(),

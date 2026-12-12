@@ -34,7 +34,7 @@ import {
   handleDeskFormKeyDown,
   handleDeskSearchEnter,
 } from "@desktop/lib/form-keyboard";
-import { buildHawalaDescription } from "@desktop/lib/movement-description";
+import { buildHawalaDescriptions } from "@desktop/lib/movement-description";
 import { hawalaNumberRef } from "@desktop/lib/tx-ref";
 import { requirePositiveAmount } from "@desktop/lib/validation/amount";
 import { normalizeAmountInput } from "@desktop/lib/western-digits";
@@ -591,12 +591,13 @@ export function SendHawalaFormModal({
           ? form.receiverLabel.trim() || form.receiverName.trim()
           : form.receiverName.trim();
       const amountMajor = amountCheck.value;
-      const description = buildHawalaDescription(t.hawala, {
+      const viaAccount = isSend ? form.receiverLabel.trim() || null : null;
+      const descriptions = buildHawalaDescriptions(t.hawala, {
         senderName: senderDisplay,
         receiverName: receiverDisplay,
         amount: amountMajor,
         currency: form.currencyCode,
-        viaAccount: isSend ? form.receiverLabel.trim() || null : null,
+        viaAccount,
         locale,
       });
       const payload = {
@@ -630,8 +631,12 @@ export function SendHawalaFormModal({
             ? form.receiverCustomerId
             : null,
         customerNotes: null,
-        receivingAccount: isSend ? form.receiverLabel.trim() || null : null,
-        description,
+        receivingAccount: viaAccount,
+        description: descriptions.daybook,
+        senderLedgerDescription: isSend ? descriptions.senderLedger : null,
+        destinationLedgerDescription: isSend
+          ? descriptions.destinationLedger
+          : null,
         notes:
           appendEmployeeLine(undefined, employeeName, t.employees.employee) ||
           null,

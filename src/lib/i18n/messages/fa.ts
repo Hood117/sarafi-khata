@@ -443,6 +443,9 @@ export const fa: Dictionary = {
     addWalletMoney: "افزودن پول به حساب",
     noCurrencies: "اسعاری تنظیم نشده",
     currentBalances: "موجودی فعلی",
+    zeroKata: "کته صفر",
+    zeroKataHint: "اسعاری که موجودی‌شان صفر است اما تاریخچه دارند",
+    zeroKataEmpty: "کته صفر با تاریخچه وجود ندارد.",
     balanceJama: "جمع",
     balanceBanam: "بنام",
     customerHistory: "تاریخچه مشتری",
@@ -635,6 +638,10 @@ export const fa: Dictionary = {
     exchangeRate: "نرخ تبدیل",
     autoDescription:
       "تبدیل {buyAmount} {buyCurrency} به {sellAmount} {sellCurrency} با نرخ {rate}",
+    descCustomerBanam:
+      "{name} بنام شد از بابت {otherCurrency}: {highAmount} × {rate} - (تبدیل)",
+    descCustomerJama:
+      "{name} جمع شد از بابت {otherCurrency}: {highAmount} × {rate} (تبدیل)",
     buyAmountLabel: "مبلغ خرید از مشتری",
     sellAmountLabel: "مبلغ فروش به مشتری",
     dealSideLabel: "می‌خواهم",
@@ -814,10 +821,14 @@ export const fa: Dictionary = {
     ownCommissionAmount: "کمیشن من",
     postedSuccess: "{direction} ثبت شد: {reference}",
     descVia:
-      "{sender} مبلغ {amount} {currency} را از طریق {account} به {receiver} فرستاد.",
+      "{sender} به {receiver} از طرف {account} {amount} {currency} فرستاد",
     descFrom:
       "{sender} مبلغ {amount} {currency} را از طرف {from} به {receiver} فرستاد.",
     descSimple: "{sender} مبلغ {amount} {currency} را به {receiver} فرستاد.",
+    descDestAccount:
+      "جمع از {sender} به {receiver} {amount} {currency}",
+    descSenderCustomer:
+      "{sender} بنام شد، به {receiver} {amount} {currency}",
     archivedOk: "حواله بایگانی شد.",
     archivedSoftOk: "حواله بایگانی شد (حذف نرم).",
     restoredOk: "حواله بازیابی شد.",

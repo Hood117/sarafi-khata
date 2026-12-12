@@ -447,6 +447,13 @@ export function getCustomerBalances(customerId: string) {
   });
 }
 
+/** Currencies at 0 that still have ledger history (zero kata). */
+export function getCustomerZeroBalances(customerId: string) {
+  return invoke<CustomerBalanceRow[]>("get_customer_zero_balances", {
+    customerId,
+  });
+}
+
 export type CustomerBalancesBatchItem = {
   customerId: string;
   balances: CustomerBalanceRow[];
@@ -1328,6 +1335,10 @@ export function exchangeFunds(input: {
   walkInPhone?: string | null;
   valueDate?: string;
   description?: string;
+  /** Customer kata text for currency given (بنام). Stored as desk: memo. */
+  fromLedgerDescription?: string | null;
+  /** Customer kata text for currency received (جمع). Stored as desk: memo. */
+  toLedgerDescription?: string | null;
   createdById: string;
   replaceTransactionId?: string | null;
 }) {
@@ -1682,8 +1693,12 @@ export type HawalaPostInput = {
   /** Send Hawala receiving account / sarafi name (journal text only). */
   receivingAccount?: string | null;
   privateNotes?: string | null;
-  /** Localized journal description from the UI. */
+  /** Localized journal description from the UI (daybook). */
   description?: string | null;
+  /** Sender customer ledger text (بنام), when applicable. */
+  senderLedgerDescription?: string | null;
+  /** Destination / receiving account ledger text (جمع), when applicable. */
+  destinationLedgerDescription?: string | null;
   valueDate?: string;
   createdById: string;
   replaceTransactionId?: string | null;

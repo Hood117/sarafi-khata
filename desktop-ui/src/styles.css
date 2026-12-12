@@ -2087,7 +2087,7 @@ button.quick-action-chip {
 
 .button-link,
 .btn,
-button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item) {
+button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.customer-zero-kata-item):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2108,7 +2108,7 @@ button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawa
 
 .button-link:hover,
 .btn:hover,
-button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item):hover:not(:disabled) {
+button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.customer-zero-kata-item):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item):hover:not(:disabled) {
   filter: brightness(1.05);
   transform: translateY(-1px);
 }
@@ -2128,7 +2128,7 @@ button.primary {
   box-shadow: 0 10px 20px -14px rgba(15, 107, 76, 0.9);
 }
 
-button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item):disabled,
+button:not(.nav-link):not(.daybook-quick-link):not(.quick-action-chip):not(.hawala-mode):not(.report-period-preset):not(.app-menu-btn):not(.nav-curtain-backdrop):not(.settings-menu-btn):not(.settings-menu-item):not(.app-chrome-refresh):not(.app-header-refresh):not(.daybook-wa-icon-btn):not(.daybook-search-clear):not(.settings-tab):not(.dashboard-footer-link):not(.dashboard-footer-company):not(.customer-money-cell):not(.customer-zero-kata-item):not(.desk-context-menu-item):not(.global-search-item):not(.customer-suggest-item):not(.currency-suggest-item):disabled,
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -7964,6 +7964,59 @@ html[dir="rtl"] .customer-history-scroll .report-ledger .ledger-draft-amount {
   border-radius: 6px;
   font-size: 0.75rem;
   line-height: 1.2;
+}
+
+.customer-zero-kata {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.customer-zero-kata-btn {
+  color: color-mix(in srgb, var(--ink-soft, rgba(18, 36, 28, 0.68)) 88%, transparent);
+  font-style: italic;
+}
+
+.customer-zero-kata-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 40;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--line, rgba(18, 36, 28, 0.12));
+  border-radius: 8px;
+  background: var(--surface-solid, #fff);
+  box-shadow: 0 8px 24px rgba(18, 36, 28, 0.12);
+}
+
+.customer-zero-kata-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.customer-zero-kata-item:hover,
+.customer-zero-kata-item.is-selected {
+  background: color-mix(in srgb, var(--brand, #0f6b4c) 12%, transparent);
+}
+
+.customer-zero-kata-item .muted {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .customer-balances-summary-btn {

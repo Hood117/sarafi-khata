@@ -30,6 +30,7 @@ commands.allow = [
   "list_customers_page",
   "get_customer",
   "get_customer_balances",
+  "get_customer_zero_balances",
   "get_customers_balances_batch",
   "create_customer",
   "update_customer",

@@ -492,8 +492,14 @@ pub fn list_customer_ledger(
   }
 
   // Customer-wallet lines in the date window (valueDate ASC for running balances).
+  // Prefer party-specific `desk:…` memos (hawala sender/dest) over Transaction.description.
   let mut all_sql = String::from(
-    r#"SELECT t.id, t.reference, IFNULL(t.displayRef,''), t.type, t.status, t.description, t.valueDate, t.createdAt, c.code,
+    r#"SELECT t.id, t.reference, IFNULL(t.displayRef,''), t.type, t.status,
+              COALESCE(
+                NULLIF(TRIM(MAX(CASE WHEN le.memo LIKE 'desk:%' THEN substr(le.memo, 6) END)), ''),
+                t.description
+              ),
+              t.valueDate, t.createdAt, c.code,
               COALESCE(SUM(CASE WHEN le.direction='DEBIT' THEN CAST(le.amount AS REAL) ELSE 0 END), 0),
               COALESCE(SUM(CASE WHEN le.direction='CREDIT' THEN CAST(le.amount AS REAL) ELSE 0 END), 0)
        FROM Wallet w

@@ -443,6 +443,9 @@ export const ps: Dictionary = {
     addWalletMoney: "حساب ته پیسې زیاتې کړئ",
     noCurrencies: "اسعار نه دي تنظیم شوي",
     currentBalances: "اوسنۍ موجودي",
+    zeroKata: "صفر کته",
+    zeroKataHint: "اسعار چې موجودي یې صفر ده خو تاریخچه لري",
+    zeroKataEmpty: "صفر کته اسعار نشته.",
     balanceJama: "جمع",
     balanceBanam: "بنام",
     customerHistory: "د پیرودونکي تاریخچه",
@@ -635,6 +638,10 @@ export const ps: Dictionary = {
     exchangeRate: "د تبادلې نرخ",
     autoDescription:
       "تبادله {buyAmount} {buyCurrency} په {sellAmount} {sellCurrency} په نرخ {rate}",
+    descCustomerBanam:
+      "{name} بنام شو د {otherCurrency} له درکه {highAmount} × {rate} - (تبادله)",
+    descCustomerJama:
+      "{name} جمع شو د {otherCurrency} له درکه {highAmount} × {rate} (تبادله)",
     buyAmountLabel: "د پیرودونکي څخه د پیرود مبلغ",
     sellAmountLabel: "پیرودونکي ته د پلور مبلغ",
     dealSideLabel: "زه غواړم",
@@ -814,10 +821,14 @@ export const ps: Dictionary = {
     ownCommissionAmount: "زما کمیشن",
     postedSuccess: "{direction} ثبت شو: {reference}",
     descVia:
-      "{sender} {amount} {currency} {receiver} ته د {account} له لارې ولیږل.",
+      "{sender} {receiver} ته د {account} لخوا {amount} {currency} وليږلې",
     descFrom:
       "{sender} {amount} {currency} {receiver} ته د {from} له خوا ولیږل.",
     descSimple: "{sender} {amount} {currency} {receiver} ته ولیږل.",
+    descDestAccount:
+      "جمع {sender} له طرفه {receiver} ته {amount} {currency}",
+    descSenderCustomer:
+      "{sender} بنام شو، {receiver} ته {amount} {currency}",
     archivedOk: "حواله آرشیف شوه.",
     archivedSoftOk: "حواله آرشیف شوه (نرم حذف).",
     restoredOk: "حواله بېرته راغله.",

@@ -423,6 +423,7 @@ pub fn run() {
       commands::get_customer,
       commands::get_previous_customer,
       commands::get_customer_balances,
+      commands::get_customer_zero_balances,
       commands::get_customers_balances_batch,
       commands::create_customer,
       commands::update_customer,

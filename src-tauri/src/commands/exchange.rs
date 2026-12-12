@@ -263,6 +263,12 @@ pub struct ExchangeInput {
   pub walk_in_phone: Option<String>,
   pub value_date: Option<String>,
   pub description: Option<String>,
+  /// Customer kata text for currency given (بنام). Stored as `desk:…` memo.
+  #[serde(default)]
+  pub from_ledger_description: Option<String>,
+  /// Customer kata text for currency received (جمع). Stored as `desk:…` memo.
+  #[serde(default)]
+  pub to_ledger_description: Option<String>,
   pub created_by_id: String,
   /// Soft-delete this prior EXCHANGE transaction (and linked deal/trade) before posting.
   pub replace_transaction_id: Option<String>,
@@ -545,6 +551,15 @@ pub fn exchange_funds(
       None => exchange_core,
     });
 
+  fn desk_memo(text: Option<&str>, fallback: &str) -> String {
+    match text.map(str::trim).filter(|s| !s.is_empty()) {
+      Some(s) => format!("desk:{s}"),
+      None => fallback.to_string(),
+    }
+  }
+  let from_leg_memo = desk_memo(input.from_ledger_description.as_deref(), &memo);
+  let to_leg_memo = desk_memo(input.to_ledger_description.as_deref(), &memo);
+
   let customer_id_for_trade = customer_id.clone();
   let walk_in_for_trade = walk_in_name.clone();
   let reference_for_trade = reference.clone();
@@ -590,7 +605,7 @@ pub fn exchange_funds(
             direction: econ_from.into(),
             amount_minor: from_minor.to_string(),
             exchange_rate_id: Some(rate_id.clone()),
-            memo: Some(memo.clone()),
+            memo: Some(from_leg_memo.clone()),
           },
           PostingLineDto {
             wallet_id: to_id,
@@ -598,7 +613,7 @@ pub fn exchange_funds(
             direction: econ_to.into(),
             amount_minor: to_minor.to_string(),
             exchange_rate_id: Some(rate_id.clone()),
-            memo: Some(memo.clone()),
+            memo: Some(to_leg_memo.clone()),
           },
           PostingLineDto {
             wallet_id: diff_id.clone(),

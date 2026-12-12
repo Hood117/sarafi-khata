@@ -210,6 +210,17 @@ fn assert_phone_available(
   Ok(())
 }
 
+/// Prefix for party-specific ledger memos. Customer ledger prefers these over
+/// `Transaction.description` so daybook, sender, and destination can differ.
+const DESK_MEMO_PREFIX: &str = "desk:";
+
+fn desk_party_memo(text: Option<&str>, fallback: &str) -> String {
+  match text.map(str::trim).filter(|s| !s.is_empty()) {
+    Some(s) => format!("{DESK_MEMO_PREFIX}{s}"),
+    None => fallback.to_string(),
+  }
+}
+
 /// Informational journal text only — does not affect posting.
 fn hawala_party_description(
   sender_name: &str,
@@ -432,6 +443,12 @@ pub struct HawalaPostInput {
   /// Optional localized journal text from the UI. When set, replaces English fallback.
   #[serde(default)]
   pub description: Option<String>,
+  /// Sender customer ledger text (بنام). Stored on that wallet leg as `desk:…`.
+  #[serde(default)]
+  pub sender_ledger_description: Option<String>,
+  /// Destination / receiving account ledger text (جمع). Stored as `desk:…`.
+  #[serde(default)]
+  pub destination_ledger_description: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -701,6 +718,8 @@ fn post_hawala(
   let mut entries: Vec<PostingLineDto> = Vec::new();
   let mut walk_in_name_for_tx: Option<String> = None;
   let mut walk_in_phone_for_tx: Option<String> = None;
+  let sender_ledger_desc = trim_opt(input.sender_ledger_description.clone());
+  let destination_ledger_desc = trim_opt(input.destination_ledger_description.clone());
   if simple_desk {
     let dest_id = receiver_customer_id.as_ref().expect("validated above");
     if sender_customer_id.as_ref() == Some(dest_id) {
@@ -737,7 +756,10 @@ fn post_hawala(
         direction: "DEBIT".into(),
         amount_minor: net_minor.to_string(),
         exchange_rate_id: None,
-        memo: Some("Hawala — destination account".into()),
+        memo: Some(desk_party_memo(
+          destination_ledger_desc.as_deref(),
+          "Hawala — destination account",
+        )),
       });
       if own_minor > 0 {
         let income_id = ensure_system_wallet(conn, HAWALA_COMMISSION_INCOME)?;
@@ -781,7 +803,10 @@ fn post_hawala(
         direction: "CREDIT".into(),
         amount_minor: principal_minor.to_string(),
         exchange_rate_id: None,
-        memo: Some("Hawala — sender account".into()),
+        memo: Some(desk_party_memo(
+          sender_ledger_desc.as_deref(),
+          "Hawala — sender account",
+        )),
       });
       if direction == "RECEIVE" {
         if own_minor > 0 {
@@ -815,7 +840,10 @@ fn post_hawala(
           direction: "DEBIT".into(),
           amount_minor: net_minor.to_string(),
           exchange_rate_id: None,
-          memo: Some("Hawala — destination account".into()),
+          memo: Some(desk_party_memo(
+            destination_ledger_desc.as_deref(),
+            "Hawala — destination account",
+          )),
         });
         if own_minor > 0 {
           let income_id = ensure_system_wallet(conn, HAWALA_COMMISSION_INCOME)?;
@@ -866,7 +894,10 @@ fn post_hawala(
       direction: "CREDIT".into(),
       amount_minor: principal_minor.to_string(),
       exchange_rate_id: None,
-      memo: Some("Hawala — source account".into()),
+      memo: Some(desk_party_memo(
+        sender_ledger_desc.as_deref(),
+        "Hawala — source account",
+      )),
     });
     if own_minor > 0 {
       let income_id = ensure_system_wallet(conn, HAWALA_COMMISSION_INCOME)?;
@@ -901,7 +932,10 @@ fn post_hawala(
         direction: "CREDIT".into(),
         amount_minor: principal_minor.to_string(),
         exchange_rate_id: None,
-        memo: Some("Hawala send".into()),
+        memo: Some(desk_party_memo(
+          sender_ledger_desc.as_deref(),
+          "Hawala send",
+        )),
       });
       entries.push(PostingLineDto {
         wallet_id: clearing_wallet_id.clone(),
@@ -1816,6 +1850,8 @@ mod tests {
       receiving_account: None,
       private_notes: None,
       description: None,
+      sender_ledger_description: None,
+      destination_ledger_description: None,
       value_date: None,
       created_by_id: "u1".into(),
       replace_transaction_id: None,
